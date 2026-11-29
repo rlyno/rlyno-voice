@@ -7,6 +7,13 @@
     <meta name="color-scheme" content="light dark" />
     <title>RLYNO-Voice — Penjernih Suara Otomatis</title>
     <link rel="stylesheet" href="/src/styles.css" />
+    <script>
+      // Terapkan ukuran teks tersimpan sebelum render pertama, supaya tidak "melompat".
+      try {
+        const s = parseFloat(localStorage.getItem("rv-text-scale") || "");
+        if ([1, 1.15, 1.3].includes(s)) document.documentElement.style.setProperty("--text-scale", String(s));
+      } catch {}
+    </script>
   </head>
   <body>
     <div class="app-shell">
@@ -86,6 +93,28 @@
             <input type="checkbox" id="force-mono-check" />
             <span>Ratakan suara kiri &amp; kanan (Mono)</span>
           </label>
+        </section>
+
+        <section class="panel-group" aria-labelledby="textsize-heading">
+          <h2 id="textsize-heading">Ukuran Teks</h2>
+          <div class="text-size" role="radiogroup" aria-labelledby="textsize-heading">
+            <label class="text-size-option">
+              <input type="radio" name="text-size" value="1" checked />
+              <span class="text-size-sample" aria-hidden="true">Aa</span>
+              <span class="text-size-name">Normal</span>
+            </label>
+            <label class="text-size-option">
+              <input type="radio" name="text-size" value="1.15" />
+              <span class="text-size-sample" aria-hidden="true">Aa</span>
+              <span class="text-size-name">Besar</span>
+            </label>
+            <label class="text-size-option">
+              <input type="radio" name="text-size" value="1.3" />
+              <span class="text-size-sample" aria-hidden="true">Aa</span>
+              <span class="text-size-name">Terbesar</span>
+            </label>
+          </div>
+          <p class="text-size-hint" id="text-size-hint">Pintasan keyboard: Ctrl +  dan  Ctrl −</p>
         </section>
 
         <footer class="sidebar-footer">

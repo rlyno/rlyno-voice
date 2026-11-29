@@ -993,4 +993,60 @@ async function bootstrap(): Promise<void> {
   });
 }
 
+/* ---------------- Ukuran Teks ---------------- */
+const TEXT_SCALES = [1, 1.15, 1.3] as const;
+const TEXT_SCALE_KEY = "rv-text-scale";
+const textSizeInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="text-size"]'));
+const isMacPlatform = /Mac/i.test(navigator.platform || navigator.userAgent);
+
+function currentTextScale(): number {
+  const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--text-scale"));
+  return TEXT_SCALES.includes(v as (typeof TEXT_SCALES)[number]) ? v : 1;
+}
+
+function applyTextScale(scale: number): void {
+  document.documentElement.style.setProperty("--text-scale", String(scale));
+  for (const input of textSizeInputs) input.checked = parseFloat(input.value) === scale;
+  try {
+    localStorage.setItem(TEXT_SCALE_KEY, String(scale));
+  } catch {
+    /* penyimpanan tidak tersedia: pilihan tetap berlaku untuk sesi ini */
+  }
+  // Ukuran canvas bergantung pada ukuran huruf; gambar ulang gelombangnya.
+  requestAnimationFrame(() => drawWaveform());
+}
+
+function stepTextScale(direction: 1 | -1): void {
+  const i = TEXT_SCALES.indexOf(currentTextScale() as (typeof TEXT_SCALES)[number]);
+  const next = TEXT_SCALES[Math.min(TEXT_SCALES.length - 1, Math.max(0, i + direction))];
+  applyTextScale(next);
+}
+
+for (const input of textSizeInputs) {
+  input.addEventListener("change", () => applyTextScale(parseFloat(input.value)));
+}
+
+window.addEventListener("keydown", (ev) => {
+  const mod = isMacPlatform ? ev.metaKey : ev.ctrlKey;
+  if (!mod || ev.altKey) return;
+  if (ev.key === "=" || ev.key === "+") {
+    ev.preventDefault();
+    stepTextScale(1);
+  } else if (ev.key === "-" || ev.key === "_") {
+    ev.preventDefault();
+    stepTextScale(-1);
+  } else if (ev.key === "0") {
+    ev.preventDefault();
+    applyTextScale(1);
+  }
+});
+
+const textSizeHint = document.getElementById("text-size-hint");
+if (textSizeHint) {
+  textSizeHint.textContent = isMacPlatform
+    ? "Pintasan keyboard: ⌘ +  dan  ⌘ −"
+    : "Pintasan keyboard: Ctrl +  dan  Ctrl −";
+}
+for (const input of textSizeInputs) input.checked = parseFloat(input.value) === currentTextScale();
+
 void bootstrap();

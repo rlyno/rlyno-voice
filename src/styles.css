@@ -90,7 +90,9 @@
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-  font-size: 14px;
+  /* --text-scale diatur dari pilihan "Ukuran Teks" (1, 1.15, 1.3). Semua ukuran huruf memakai rem,
+     jadi satu nilai ini memperbesar seluruh tampilan secara seragam. */
+  font-size: calc(14px * var(--text-scale, 1));
   line-height: 1.45;
 }
 
@@ -1255,4 +1257,95 @@ dialog::backdrop {
   button:not(:disabled):active {
     transform: none;
   }
+}
+
+/* ==========================================================================
+   10. Ukuran Teks (aksesibilitas)
+   ========================================================================== */
+/* Sidebar ikut melebar sedikit saat teks diperbesar, tapi tidak melebihi 40% jendela. */
+.app-shell {
+  grid-template-columns: clamp(292px, calc(292px * var(--text-scale, 1)), 40vw) minmax(0, 1fr);
+}
+
+.text-size {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border-radius: 12px;
+  background: var(--glass-inset, var(--bg-elevated));
+  border: 1px solid var(--glass-edge-soft, var(--border-subtle));
+}
+
+.text-size-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  min-block-size: 3.6rem;
+  padding: 0.45rem 0.25rem 0.4rem;
+  border-radius: 9px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.text-size-option input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Contoh huruf dalam px tetap, supaya ketiga tombol selalu memperlihatkan perbedaan ukurannya. */
+.text-size-sample {
+  font-weight: 650;
+  line-height: 1;
+  color: var(--text-primary);
+}
+.text-size-option:nth-child(1) .text-size-sample { font-size: 15px; }
+.text-size-option:nth-child(2) .text-size-sample { font-size: 19px; }
+.text-size-option:nth-child(3) .text-size-sample { font-size: 23px; }
+
+.text-size-name {
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.text-size-option:hover {
+  background: var(--glass-inset-hover, var(--bg-surface));
+  color: var(--text-primary);
+}
+
+.text-size-option:has(input:checked) {
+  background: var(--brand);
+  color: var(--brand-contrast);
+  box-shadow: 0 4px 14px -6px light-dark(rgb(11 110 102 / 0.6), rgb(56 224 201 / 0.5));
+}
+.text-size-option:has(input:checked) .text-size-sample {
+  color: var(--brand-contrast);
+}
+
+.text-size-option:has(input:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.text-size-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-size-option { transition: none; }
+}
+
+@media (prefers-contrast: more) {
+  .text-size { border-color: var(--border-strong); }
+  .text-size-option:has(input:checked) { outline: 2px solid var(--text-primary); }
 }
