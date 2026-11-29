@@ -2,6 +2,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getVersion } from "@tauri-apps/api/app";
+import { check, type Update } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { DualWetDryPlayer } from "./audioPlayer";
 
@@ -1062,6 +1065,116 @@ if (isTauriRuntime) {
       if (ok) document.documentElement.classList.add("native-glass");
     })
     .catch(() => {});
+}
+
+/* ---------------- Pembaruan dalam aplikasi ---------------- */
+const updateBanner = document.getElementById("update-banner") as HTMLElement;
+const updateTitle = document.getElementById("update-title") as HTMLElement;
+const updateDetail = document.getElementById("update-detail") as HTMLElement;
+const updateProgress = document.getElementById("update-progress") as HTMLProgressElement;
+const updateNowBtn = document.getElementById("update-now-btn") as HTMLButtonElement;
+const updateLaterBtn = document.getElementById("update-later-btn") as HTMLButtonElement;
+const checkUpdateBtn = document.getElementById("check-update-btn") as HTMLButtonElement;
+const appVersionLabel = document.getElementById("app-version") as HTMLElement;
+let pendingUpdate: Update | null = null;
+let installingUpdate = false;
+
+function formatMb(bytes: number): string {
+  return `${(bytes / 1_048_576).toFixed(1)} MB`;
+}
+
+function showUpdateBanner(update: Update): void {
+  pendingUpdate = update;
+  updateTitle.textContent = `Versi baru tersedia: ${update.version}`;
+  updateDetail.textContent = "Klik Perbarui sekarang — aplikasi akan terpasang ulang dan terbuka sendiri.";
+  updateProgress.hidden = true;
+  updateNowBtn.disabled = false;
+  updateLaterBtn.hidden = false;
+  updateBanner.hidden = false;
+}
+
+async function checkForUpdate(manual: boolean): Promise<void> {
+  if (!isTauriRuntime || installingUpdate) return;
+  if (manual) {
+    checkUpdateBtn.disabled = true;
+    checkUpdateBtn.textContent = "Memeriksa…";
+  }
+  try {
+    const update = await check();
+    if (update) {
+      showUpdateBanner(update);
+    } else if (manual) {
+      checkUpdateBtn.textContent = "Sudah versi terbaru";
+      setTimeout(() => (checkUpdateBtn.textContent = "Periksa pembaruan"), 3000);
+    }
+  } catch (err) {
+    console.warn("[RLYNO-Voice] Cek pembaruan gagal:", err);
+    if (manual) {
+      checkUpdateBtn.textContent = "Gagal memeriksa — coba lagi";
+      setTimeout(() => (checkUpdateBtn.textContent = "Periksa pembaruan"), 4000);
+    }
+  } finally {
+    if (manual) checkUpdateBtn.disabled = false;
+  }
+}
+
+async function installPendingUpdate(): Promise<void> {
+  if (!pendingUpdate || installingUpdate) return;
+  if (isBatchRunning) {
+    updateDetail.textContent = "Tunggu sampai rekaman selesai diproses, lalu klik lagi.";
+    return;
+  }
+  installingUpdate = true;
+  updateNowBtn.disabled = true;
+  updateLaterBtn.hidden = true;
+  updateTitle.textContent = `Mengunduh versi ${pendingUpdate.version}…`;
+  updateProgress.hidden = false;
+  updateProgress.removeAttribute("value");
+  let total = 0;
+  let received = 0;
+  try {
+    await pendingUpdate.downloadAndInstall((event) => {
+      if (event.event === "Started") {
+        total = event.data.contentLength ?? 0;
+        updateDetail.textContent = total ? `0 / ${formatMb(total)}` : "Mengunduh…";
+      } else if (event.event === "Progress") {
+        received += event.data.chunkLength;
+        if (total) {
+          updateProgress.value = Math.min(100, (received / total) * 100);
+          updateDetail.textContent = `${formatMb(received)} / ${formatMb(total)}`;
+        }
+      } else if (event.event === "Finished") {
+        updateTitle.textContent = "Memasang pembaruan…";
+        updateDetail.textContent = "Aplikasi akan terbuka kembali sebentar lagi.";
+        updateProgress.value = 100;
+      }
+    });
+    await relaunch();
+  } catch (err) {
+    console.error("[RLYNO-Voice] Pembaruan gagal:", err);
+    installingUpdate = false;
+    updateTitle.textContent = "Pembaruan gagal dipasang";
+    updateDetail.textContent = "Periksa koneksi internet lalu coba lagi.";
+    updateProgress.hidden = true;
+    updateNowBtn.disabled = false;
+    updateLaterBtn.hidden = false;
+  }
+}
+
+updateNowBtn.addEventListener("click", () => void installPendingUpdate());
+updateLaterBtn.addEventListener("click", () => {
+  updateBanner.hidden = true;
+});
+checkUpdateBtn.addEventListener("click", () => void checkForUpdate(true));
+
+if (isTauriRuntime) {
+  void getVersion()
+    .then((v) => (appVersionLabel.textContent = `RLYNO-Voice ${v}`))
+    .catch(() => {});
+  // Cek otomatis sebentar setelah aplikasi terbuka, supaya tidak memperlambat awal.
+  setTimeout(() => void checkForUpdate(false), 4000);
+} else {
+  checkUpdateBtn.hidden = true;
 }
 
 /* ---------------- Tema ---------------- */

@@ -146,11 +146,31 @@
           <p class="dsp-caption">
             100% bekerja offline di perangkat Anda — privasi rekaman aman tanpa kuota internet.
           </p>
+          <div class="version-row">
+            <span id="app-version">RLYNO-Voice</span>
+            <button type="button" class="link-btn" id="check-update-btn">Periksa pembaruan</button>
+          </div>
         </footer>
       </aside>
 
       <!-- Area Utama Kanan (Dropzone + Pemutar Gelombang + Daftar Rekaman) -->
       <main class="workspace">
+        <!-- Pembaruan dalam aplikasi -->
+        <section class="update-banner" id="update-banner" role="status" aria-live="polite" hidden>
+          <div class="update-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          </div>
+          <div class="update-text">
+            <strong id="update-title">Versi baru tersedia</strong>
+            <span id="update-detail">Pembaruan siap dipasang.</span>
+            <progress id="update-progress" max="100" hidden aria-label="Kemajuan unduhan pembaruan"></progress>
+          </div>
+          <div class="update-actions">
+            <button type="button" class="ghost-btn small-btn" id="update-later-btn">Nanti</button>
+            <button type="button" class="primary-btn" id="update-now-btn">Perbarui sekarang</button>
+          </div>
+        </section>
+
         <!-- Kotak Masukkan Rekaman -->
         <section class="dropzone" id="dropzone" aria-label="Masukkan file rekaman">
           <div class="dropzone-content">

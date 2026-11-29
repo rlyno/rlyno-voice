@@ -471,9 +471,13 @@ fn apply_native_glass(app: &tauri::App) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_process::init())
         .manage(AppState::default())
         .setup(|app| {
             apply_native_glass(app);
+            // Pembaruan dalam aplikasi: cek latest.json di rilis GitHub, unduh, pasang, buka ulang.
+            #[cfg(desktop)]
+            app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

@@ -39,6 +39,18 @@
     ],
     "macOS": {
       "signingIdentity": "-"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY2NzJBMEI3RkYwQjBEMkQKUldRdERRdi90NkJ5WnJ0K1JqUVMrZFdGWXNieVhnc3BZZDJDck5lKzFZWFhSSEJMSzdNU1U2QUcK",
+      "endpoints": [
+        "https://github.com/rlyno/rlyno-voice/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }
