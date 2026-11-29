@@ -41,7 +41,7 @@ npm run tauri dev
 npm run tauri build
 ```
 
-Untuk kompilasi otomatis lintas OS (macOS Apple Silicon, macOS Intel, dan Windows x64), gunakan workflow GitHub Actions di `.github/workflows/release-cross-platform.yml`.
+Untuk kompilasi otomatis lintas OS (macOS Apple Silicon dan Windows x64), gunakan workflow GitHub Actions di `.github/workflows/release-cross-platform.yml`. Mac Intel (`x86_64-apple-darwin`) tidak didukung karena ONNX Runtime (`ort`) tidak menyediakan binary siap pakai untuk target tersebut.
 
 ### Penggunaan CLI (`rlyno-voice-cli`)
 
