@@ -475,6 +475,17 @@ pub fn run() {
         .manage(AppState::default())
         .setup(|app| {
             apply_native_glass(app);
+            // Setelah "Mulai ulang" untuk pembaruan, proses baru dibuka dari latar belakang dan
+            // macOS tidak otomatis membawanya ke depan; jendelanya bisa tertutup jendela lain dan
+            // terlihat seperti aplikasi hilang. Tampilkan dan fokuskan jendela secara eksplisit.
+            {
+                use tauri::Manager;
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.show();
+                    let _ = window.unminimize();
+                    let _ = window.set_focus();
+                }
+            }
             // Pembaruan dalam aplikasi: cek latest.json di rilis GitHub, unduh, pasang, buka ulang.
             #[cfg(desktop)]
             app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;

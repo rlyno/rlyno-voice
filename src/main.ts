@@ -5,7 +5,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getVersion } from "@tauri-apps/api/app";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { DualWetDryPlayer } from "./audioPlayer";
 
 type EngineMode = "fast" | "studio";
@@ -1086,15 +1086,16 @@ function formatMb(bytes: number): string {
 function showUpdateBanner(update: Update): void {
   pendingUpdate = update;
   updateTitle.textContent = `Versi baru tersedia: ${update.version}`;
-  updateDetail.textContent = "Klik Perbarui sekarang — aplikasi akan terpasang ulang dan terbuka sendiri.";
+  updateDetail.textContent = "Klik Perbarui sekarang untuk mengunduh. Anda akan ditanya dulu sebelum aplikasi dimulai ulang.";
   updateProgress.hidden = true;
+  updateNowBtn.textContent = "Perbarui sekarang";
   updateNowBtn.disabled = false;
   updateLaterBtn.hidden = false;
   updateBanner.hidden = false;
 }
 
 async function checkForUpdate(manual: boolean): Promise<void> {
-  if (!isTauriRuntime || installingUpdate) return;
+  if (!isTauriRuntime || installingUpdate || updateDownloaded) return;
   if (manual) {
     checkUpdateBtn.disabled = true;
     checkUpdateBtn.textContent = "Memeriksa…";
@@ -1118,12 +1119,11 @@ async function checkForUpdate(manual: boolean): Promise<void> {
   }
 }
 
-async function installPendingUpdate(): Promise<void> {
+let updateDownloaded = false;
+
+/** Langkah 1: unduh pembaruan (belum dipasang). */
+async function downloadPendingUpdate(): Promise<void> {
   if (!pendingUpdate || installingUpdate) return;
-  if (isBatchRunning) {
-    updateDetail.textContent = "Tunggu sampai rekaman selesai diproses, lalu klik lagi.";
-    return;
-  }
   installingUpdate = true;
   updateNowBtn.disabled = true;
   updateLaterBtn.hidden = true;
@@ -1133,7 +1133,7 @@ async function installPendingUpdate(): Promise<void> {
   let total = 0;
   let received = 0;
   try {
-    await pendingUpdate.downloadAndInstall((event) => {
+    await pendingUpdate.download((event) => {
       if (event.event === "Started") {
         total = event.data.contentLength ?? 0;
         updateDetail.textContent = total ? `0 / ${formatMb(total)}` : "Mengunduh…";
@@ -1143,17 +1143,16 @@ async function installPendingUpdate(): Promise<void> {
           updateProgress.value = Math.min(100, (received / total) * 100);
           updateDetail.textContent = `${formatMb(received)} / ${formatMb(total)}`;
         }
-      } else if (event.event === "Finished") {
-        updateTitle.textContent = "Memasang pembaruan…";
-        updateDetail.textContent = "Aplikasi akan terbuka kembali sebentar lagi.";
-        updateProgress.value = 100;
       }
     });
-    await relaunch();
-  } catch (err) {
-    console.error("[RLYNO-Voice] Pembaruan gagal:", err);
+    updateDownloaded = true;
     installingUpdate = false;
-    updateTitle.textContent = "Pembaruan gagal dipasang";
+    showRestartPrompt();
+    await confirmRestartForUpdate();
+  } catch (err) {
+    console.error("[RLYNO-Voice] Unduh pembaruan gagal:", err);
+    installingUpdate = false;
+    updateTitle.textContent = "Pembaruan gagal diunduh";
     updateDetail.textContent = "Periksa koneksi internet lalu coba lagi.";
     updateProgress.hidden = true;
     updateNowBtn.disabled = false;
@@ -1161,11 +1160,67 @@ async function installPendingUpdate(): Promise<void> {
   }
 }
 
-updateNowBtn.addEventListener("click", () => void installPendingUpdate());
+/** Banner setelah unduhan selesai: pembaruan menunggu aplikasi dimulai ulang. */
+function showRestartPrompt(): void {
+  if (!pendingUpdate) return;
+  updateTitle.textContent = `Versi ${pendingUpdate.version} siap dipasang`;
+  updateDetail.textContent = "Mulai ulang aplikasi untuk menyelesaikan pembaruan.";
+  updateProgress.hidden = true;
+  updateNowBtn.textContent = "Mulai ulang sekarang";
+  updateNowBtn.disabled = false;
+  updateLaterBtn.hidden = false;
+  updateBanner.hidden = false;
+  checkUpdateBtn.textContent = "Mulai ulang untuk memperbarui";
+}
+
+/** Langkah 2: minta konfirmasi, lalu pasang dan buka ulang. */
+async function confirmRestartForUpdate(): Promise<void> {
+  if (!pendingUpdate || !updateDownloaded || installingUpdate) return;
+  if (isBatchRunning) {
+    await ask("Rekaman masih diproses. Tunggu sampai selesai, lalu mulai ulang untuk memperbarui.", {
+      title: "RLYNO-Voice",
+      kind: "info",
+      okLabel: "Oke",
+    });
+    return;
+  }
+  const yes = await ask(
+    `Versi ${pendingUpdate.version} sudah diunduh.\n\nRLYNO-Voice akan ditutup sebentar lalu terbuka lagi. Rekaman yang belum disimpan akan hilang.`,
+    { title: "Mulai ulang untuk memperbarui?", kind: "info", okLabel: "Mulai ulang", cancelLabel: "Nanti" },
+  );
+  if (!yes) return; // banner tetap ada; pengguna bisa memulai ulang kapan saja
+  installingUpdate = true;
+  updateNowBtn.disabled = true;
+  updateLaterBtn.hidden = true;
+  updateTitle.textContent = "Memasang pembaruan…";
+  updateDetail.textContent = "Aplikasi akan terbuka kembali sebentar lagi.";
+  try {
+    await pendingUpdate.install();
+    await relaunch();
+  } catch (err) {
+    console.error("[RLYNO-Voice] Pemasangan pembaruan gagal:", err);
+    installingUpdate = false;
+    updateTitle.textContent = "Pembaruan gagal dipasang";
+    updateDetail.textContent = "Coba lagi, atau unduh versi terbaru dari situs RLYNO-Voice.";
+    updateNowBtn.disabled = false;
+    updateLaterBtn.hidden = false;
+  }
+}
+
+updateNowBtn.addEventListener("click", () => {
+  void (updateDownloaded ? confirmRestartForUpdate() : downloadPendingUpdate());
+});
 updateLaterBtn.addEventListener("click", () => {
   updateBanner.hidden = true;
 });
-checkUpdateBtn.addEventListener("click", () => void checkForUpdate(true));
+checkUpdateBtn.addEventListener("click", () => {
+  if (updateDownloaded) {
+    showRestartPrompt();
+    void confirmRestartForUpdate();
+  } else {
+    void checkForUpdate(true);
+  }
+});
 
 if (isTauriRuntime) {
   void getVersion()
