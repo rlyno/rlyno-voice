@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { DualWetDryPlayer } from "./audioPlayer";
 
@@ -1048,5 +1049,40 @@ if (textSizeHint) {
     : "Pintasan keyboard: Ctrl +  dan  Ctrl −";
 }
 for (const input of textSizeInputs) input.checked = parseFloat(input.value) === currentTextScale();
+
+/* ---------------- Tema ---------------- */
+type ThemeChoice = "system" | "light" | "dark";
+const THEME_KEY = "rv-theme";
+const themeInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="theme"]'));
+
+function applyTheme(choice: ThemeChoice, persist = true): void {
+  const root = document.documentElement;
+  if (choice === "system") delete root.dataset.theme;
+  else root.dataset.theme = choice;
+  for (const input of themeInputs) input.checked = input.value === choice;
+  if (persist) {
+    try {
+      if (choice === "system") localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, choice);
+    } catch {
+      /* penyimpanan tidak tersedia */
+    }
+  }
+  // Samakan title bar jendela (macOS/Windows) dengan tema aplikasi.
+  if (isTauriRuntime) {
+    void getCurrentWindow()
+      .setTheme(choice === "system" ? null : choice)
+      .catch(() => {});
+  }
+  requestAnimationFrame(() => drawWaveform());
+}
+
+for (const input of themeInputs) {
+  input.addEventListener("change", () => applyTheme(input.value as ThemeChoice));
+}
+{
+  const saved = document.documentElement.dataset.theme;
+  applyTheme(saved === "light" || saved === "dark" ? saved : "system", false);
+}
 
 void bootstrap();

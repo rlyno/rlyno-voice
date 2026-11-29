@@ -1349,3 +1349,61 @@ dialog::backdrop {
   .text-size { border-color: var(--border-strong); }
   .text-size-option:has(input:checked) { outline: 2px solid var(--text-primary); }
 }
+
+/* ==========================================================================
+   11. Tema manual (Sistem / Terang / Gelap)
+   ========================================================================== */
+/* Semua warna memakai light-dark(), jadi cukup mengunci color-scheme di root. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+.sub-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-block-start: 0.15rem;
+}
+
+.theme-choice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border-radius: 12px;
+  background: var(--glass-inset, var(--bg-elevated));
+  border: 1px solid var(--glass-edge-soft, var(--border-subtle));
+}
+
+.theme-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-block-size: 2.4rem;
+  padding: 0.35rem 0.3rem;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+.theme-option svg { inline-size: 15px; block-size: 15px; flex: none; }
+.theme-option input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.theme-option:hover { background: var(--glass-inset-hover, var(--bg-surface)); color: var(--text-primary); }
+.theme-option:has(input:checked) {
+  background: var(--brand);
+  color: var(--brand-contrast);
+  box-shadow: 0 4px 14px -6px light-dark(rgb(11 110 102 / 0.6), rgb(56 224 201 / 0.5));
+}
+.theme-option:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-option { transition: none; }
+}
+@media (prefers-contrast: more) {
+  .theme-choice { border-color: var(--border-strong); }
+  .theme-option:has(input:checked) { outline: 2px solid var(--text-primary); }
+}
