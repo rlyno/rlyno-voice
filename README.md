@@ -1,49 +1,113 @@
-# RLYNO-Voice — Penjernih Suara & Video HP Otomatis (macOS & Windows)
+<p align="center">
+  <img src="gambar/ikon.png" alt="Ikon RLYNO-Voice" width="128">
+</p>
 
-Aplikasi pemurni rekaman suara (*denoise* & *dereverb*) ringan lintas platform (**macOS** & **Windows**), dibangun dengan antarmuka ramah pengguna awam di atas **Tauri v2 + Rust DSP Engine + ONNX Runtime (`ort`)**.
+<h1 align="center">RLYNO-Voice</h1>
 
-## Fitur Utama
+<p align="center">
+  Penjernih rekaman suara dan video HP. Masukkan file yang penuh bising kipas, angin, jalanan,
+  atau gema ruangan — keluar suara yang bersih dan jelas, dalam hitungan detik.
+</p>
 
-1. **Arsitektur DSP Setara Studio**
-   - **Normalisasi Kenyaringan EBU R128 (`-23 LUFS`):** Menyetarakan level suara masuk sebelum inferensi neural dan mengembalikan kenyaringan asli secara presisi (`1 / gain`) agar suara tidak berubah volume atau terpotong (*clipping*).
-   - **Crossfade Raised-Cosine (`0.4s` overlap):** Menggunakan kurva $w_{\text{in}}(t) = 0.5 - 0.5\cos(\pi t)$ untuk menggabungkan segmen audio panjang tanpa bunyi *click* atau pergeseran fase.
-   - **Time-Domain Residual Noise Subtraction:** Mengestimasi spektrum *noise + reverb* $\hat{N} = X \cdot (1 - M)$ dan menguranginya dari sinyal asli di domain waktu sehingga harmonik vokal bersih tetap utuh 100%.
-   - **Optimasi Dual-Mono Otomatis:** Mendeteksi file stereo yang memiliki kanal identik (`L == R`) dan hanya menjalankan inferensi satu kali (2x lebih cepat).
+<p align="center">
+  <a href="https://github.com/rlyno/rlyno-voice/releases/latest"><b>Unduh versi terbaru</b></a>
+  &nbsp;·&nbsp; macOS Apple Silicon & Windows 64-bit &nbsp;·&nbsp; Gratis & open source
+</p>
 
-2. **Mesin AI Dual-Mode 48 kHz (100% Offline)**
-   - **Fast 48 kHz HR (`DPDFNet2-48kHz-HR`, 10.1 MB):** Model *Dual-Path DeepFilterNet* resolusi tinggi 48 kHz yang sangat ringan dan instan di CPU laptop standar.
-   - **Studio Dereverb & Denoise (`MossFormer2-SE-48K INT8`, 94.3 MB):** Model *Conformer-Hybrid* 48 kHz untuk menghapus pantulan gema ruangan (*room reverb*) dan kebisingan latar berat.
+**Semuanya berjalan di komputer Anda.** Tanpa akun, tanpa unggah ke server, tanpa kuota internet.
+RLYNO-Voice hanya menyentuh jaringan satu kali: saat mengunduh mesin AI-nya pertama kali.
 
-3. **Pratinjau A/B & Wet/Dry Real-Time (0 ms Latency)**
-   - Menggeser slider **Kekuatan Pemurnian (0%–100%)** atau menekan **Bandingkan Asli (A/B)** langsung mencampur buffer *Dry* dan *Enhanced* menggunakan Web Audio API tanpa menjalankan ulang inferensi AI.
+<p align="center">
+  <img src="gambar/01-utama-gelap.png" alt="Jendela utama RLYNO-Voice dalam mode gelap, menampilkan gelombang suara contoh" width="98%">
+  <img src="gambar/02-utama-terang.png" alt="Jendela utama RLYNO-Voice dalam mode terang" width="49%">
+  <img src="gambar/03-mesin-suara.png" alt="Dialog Mesin Penjernih Suara berisi mode Jernih Cepat dan Jernih Studio" width="49%">
+</p>
 
----
+## Unduh
 
-- **Dekode Rekaman HP & Studio:** Mendukung **MP4** (rekaman suara maupun video HP Android/iPhone/WhatsApp), **M4A/AAC**, **MOV**, **3GP**, **WAV**, **FLAC**, **MP3**, **OGG/Opus**, dan **AIFF**, dengan ekspor ke **WAV**, **FLAC**, atau **MP4 (AAC)**.
+**macOS (Apple Silicon — M1 ke atas)**
 
-## Prasyarat Build
+1. Unduh `RLYNO-Voice_x.y.z_aarch64.dmg` dari [halaman rilis terbaru](https://github.com/rlyno/rlyno-voice/releases/latest).
+2. Buka `.dmg`, lalu seret **RLYNO-Voice** ke folder **Applications**.
+3. Buka **Terminal**, salin-tempel baris ini, lalu tekan Enter:
 
-- **Node.js** `>= 20` & `npm`
-- **Rust** `stable` (`rustup`)
-- *Tidak memerlukan `cmake` atau Python!* ONNX Runtime diunduh otomatis melalui crate `ort` (`CoreML` di macOS, `DirectML` + `CPU SIMD` di Windows).
+   ```bash
+   xattr -rd com.apple.quarantine /Applications/RLYNO-Voice.app
+   ```
 
-### Menjalankan Mode Pengembangan (macOS / Windows)
+4. Buka RLYNO-Voice.
+
+Langkah 3 diperlukan karena aplikasi **belum dinotarisasi** Apple. Tidak mau menyentuh Terminal?
+Lewati langkah itu, buka aplikasinya, lalu saat macOS menolak buka
+**System Settings → Privacy & Security** dan tekan **Open Anyway**.
+
+**Windows 10/11 (64-bit)**
+
+1. Unduh `RLYNO-Voice_x.y.z_x64-setup.exe` (atau `.msi`) dari [halaman rilis terbaru](https://github.com/rlyno/rlyno-voice/releases/latest).
+2. Jalankan installernya. Kalau muncul layar biru **Windows protected your PC**, klik
+   **More info → Run anyway** — installer belum ditandatangani sertifikat.
+
+Mac Intel belum didukung, karena ONNX Runtime tidak menyediakan binary siap pakai untuknya.
+
+## Yang bisa dilakukan
+
+| | |
+| --- | --- |
+| **Jernih Cepat** | Membersihkan bising sekitar — kipas, AC, angin, jalanan — secara instan, ringan di laptop biasa (model 10 MB) |
+| **Jernih Studio** | Menghapus bising sekaligus **gema ruangan**, supaya suara terdengar bulat seperti direkam di studio (model 90 MB) |
+| **Tingkat Kejernihan** | Geser 0–100% dan dengarkan hasilnya langsung, tanpa menunggu proses ulang |
+| **Bandingkan Asli (A/B)** | Satu tombol untuk berpindah antara suara asli dan hasil, tanpa jeda |
+| **Banyak file sekaligus** | Tarik beberapa rekaman sekaligus ke jendela; semuanya diproses berurutan di Daftar Rekaman |
+| **Rekaman HP & video** | Membaca MP4, MOV, 3GP, M4A/AAC, WAV, FLAC, MP3, OGG/Opus, dan AIFF — termasuk video dan pesan suara WhatsApp |
+| **Simpan hasil** | Ekspor ke MP4/M4A (ringan untuk HP & WA), WAV, atau FLAC; bisa disimpan otomatis begitu selesai |
+| **Ratakan kiri & kanan** | Menjadikan rekaman mono agar suara tidak hanya terdengar dari satu sisi |
+
+Volume asli rekaman dipertahankan: suara diratakan ke level standar sebelum dibersihkan, lalu
+dikembalikan ke kenyaringan semula, jadi hasilnya tidak tiba-tiba lebih pelan atau pecah.
+
+## Mesin AI
+
+RLYNO-Voice tidak menyertakan file model di dalam installer. Model diunduh dari sumber aslinya
+lewat dialog **Unduhan** saat pertama kali dipakai, lalu disimpan di komputer Anda.
+
+| Mode | Model | Sumber unduhan |
+| --- | --- | --- |
+| Jernih Cepat | DPDFNet2 48 kHz HR | [k2-fsa/sherpa-onnx — speech-enhancement-models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models) |
+| Jernih Studio | MossFormer2-SE 48K (ONNX) | [ipsilondev/MossFormer2-SE-48K-ONNX](https://huggingface.co/ipsilondev/MossFormer2-SE-48K-ONNX) |
+
+Hak cipta model tetap milik penulis aslinya dan tunduk pada lisensinya masing-masing.
+
+<details>
+<summary><b>Cara kerjanya</b></summary>
+
+<br>
+
+- **Normalisasi kenyaringan EBU R128 (`-23 LUFS`)** sebelum inferensi, lalu dikembalikan dengan `1 / gain` sesudahnya.
+- **Crossfade raised-cosine (overlap `0.4 s`)**, $w_{\text{in}}(t) = 0.5 - 0.5\cos(\pi t)$, untuk menyambung potongan audio panjang tanpa bunyi *click*.
+- **Pengurangan residu di domain waktu**: estimasi *noise + reverb* $\hat{N} = X \cdot (1 - M)$ dikurangkan dari sinyal asli, sehingga slider kejernihan bisa mencampur *dry/wet* tanpa inferensi ulang.
+- **Deteksi dual-mono**: file stereo dengan kanal identik (`L == R`) cukup diproses satu kali.
+- Semua model berjalan di **48 kHz** lewat ONNX Runtime (`ort`) — CoreML di macOS, DirectML + CPU di Windows.
+
+</details>
+
+<details>
+<summary><b>Membangun dari kode sumber</b></summary>
+
+<br>
+
+Prasyarat: **Node.js** `>= 20`, **Rust** `stable` (lewat `rustup`). Tidak perlu `cmake` atau Python —
+ONNX Runtime diunduh otomatis oleh crate `ort`.
 
 ```bash
 npm install
-npm run tauri dev
+npm run tauri dev     # mode pengembangan
+npm run tauri build   # installer (.app/.dmg di macOS, .msi/.exe di Windows)
 ```
 
-### Membangun Installer Produksi Ringan (~12 MB)
+Rilis lintas OS dibangun otomatis oleh GitHub Actions
+([`release-cross-platform.yml`](.github/workflows/release-cross-platform.yml)) setiap ada tag `v*`.
 
-```bash
-# macOS (.app & .dmg) atau Windows (.msi & .exe NSIS)
-npm run tauri build
-```
-
-Untuk kompilasi otomatis lintas OS (macOS Apple Silicon dan Windows x64), gunakan workflow GitHub Actions di `.github/workflows/release-cross-platform.yml`. Mac Intel (`x86_64-apple-darwin`) tidak didukung karena ONNX Runtime (`ort`) tidak menyediakan binary siap pakai untuk target tersebut.
-
-### Penggunaan CLI (`rlyno-voice-cli`)
+**CLI (`rlyno-voice-cli`)**
 
 ```bash
 cargo run --release --manifest-path src-tauri/Cargo.toml --bin rlyno-voice-cli -- \
@@ -55,17 +119,16 @@ cargo run --release --manifest-path src-tauri/Cargo.toml --bin rlyno-voice-cli -
   --bits 24
 ```
 
-## Kredit Model Pihak Ketiga
+</details>
 
-RLYNO-Voice tidak menyertakan file model di repositori ini. Model diunduh dari sumber aslinya saat pertama kali dipakai dan tunduk pada lisensinya masing-masing:
+## Umpan balik
 
-| Mode | Model | Sumber unduhan |
-|---|---|---|
-| Jernih Cepat | DPDFNet2 48 kHz HR | [k2-fsa/sherpa-onnx — speech-enhancement-models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models) |
-| Jernih Studio | MossFormer2-SE 48K (ONNX) | [ipsilondev/MossFormer2-SE-48K-ONNX](https://huggingface.co/ipsilondev/MossFormer2-SE-48K-ONNX) |
-
-Hak cipta model tetap milik penulis aslinya.
+Laporan galat dan usulan lewat [Issues](https://github.com/rlyno/rlyno-voice/issues). Sertakan
+sistem operasi, versi RLYNO-Voice, dan — kalau bisa — potongan rekaman yang hasilnya kurang bagus.
 
 ## Lisensi
 
-Kode RLYNO-Voice dirilis di bawah [Lisensi MIT](LICENSE). Model AI yang diunduh saat dipakai mengikuti lisensinya masing-masing (lihat bagian Kredit di atas).
+Kode RLYNO-Voice dirilis di bawah [Lisensi MIT](LICENSE). Model AI yang diunduh saat dipakai
+mengikuti lisensinya masing-masing (lihat bagian **Mesin AI** di atas).
+
+© 2026 RLYNO

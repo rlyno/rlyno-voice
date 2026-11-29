@@ -213,6 +213,16 @@ function createFilenameElement(fullName: string): HTMLSpanElement {
 /* ==========================================================================
    Waveform Canvas Renderer (with live system dark-mode listener)
    ========================================================================== */
+/** Resolve a CSS color token to a canvas-safe rgb() string (canvas can't parse light-dark()). */
+const colorProbe = document.createElement("span");
+colorProbe.style.display = "none";
+document.body.appendChild(colorProbe);
+function resolveColor(token: string, fallback: string): string {
+  colorProbe.style.color = fallback;
+  colorProbe.style.color = `var(${token}, ${fallback})`;
+  return getComputedStyle(colorProbe).color || fallback;
+}
+
 function drawWaveform(): void {
   const dpr = window.devicePixelRatio || 1;
   const rect = waveformCanvas.getBoundingClientRect();
@@ -227,10 +237,9 @@ function drawWaveform(): void {
   if (!ctx) return;
   ctx.clearRect(0, 0, w, h);
 
-  const styles = getComputedStyle(document.documentElement);
-  const brandColor = styles.getPropertyValue("--brand").trim() || "#0b6e66";
-  const dryColor = styles.getPropertyValue("--control-track").trim() || "#8d9bb0";
-  const borderColor = styles.getPropertyValue("--border-strong").trim() || "#94a3b8";
+  const brandColor = resolveColor("--brand", "#0b6e66");
+  const dryColor = resolveColor("--control-track", "#8d9bb0");
+  const borderColor = resolveColor("--border-strong", "#94a3b8");
 
   const midY = h / 2;
 
@@ -275,7 +284,7 @@ function drawWaveform(): void {
   if (dur > 0) {
     const progress = Math.min(1, Math.max(0, player.getCurrentTime() / dur));
     const px = progress * w;
-    ctx.fillStyle = styles.getPropertyValue("--text-primary").trim() || "#ffffff";
+    ctx.fillStyle = resolveColor("--text-primary", "#ffffff");
     ctx.fillRect(px - 1 * dpr, 0, 2 * dpr, h);
   }
 }
