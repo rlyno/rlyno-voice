@@ -25,9 +25,27 @@ RLYNO-Voice hanya menyentuh jaringan satu kali: saat mengunduh mesin AI-nya pert
 
 ## Unduh
 
-**macOS (Apple Silicon — M1 ke atas)**
+**Cara tercepat — satu perintah.** Mengunduh versi terbaru, memasangnya, dan langsung membukanya,
+tanpa langkah izin tambahan.
 
-1. Unduh `RLYNO-Voice_x.y.z_aarch64.dmg` dari [halaman rilis terbaru](https://github.com/rlyno/rlyno-voice/releases/latest).
+macOS (Apple Silicon), di **Terminal**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/rlyno/rlyno-voice/main/scripts/install.sh | bash
+```
+
+Windows 10/11, di **PowerShell** / **Terminal**:
+
+```powershell
+irm https://raw.githubusercontent.com/rlyno/rlyno-voice/main/scripts/install.ps1 | iex
+```
+
+File yang diunduh lewat `curl` atau PowerShell tidak diberi tanda "dari internet", jadi Gatekeeper
+dan SmartScreen tidak menahannya. Isi kedua skrip ada di [`scripts/`](scripts).
+
+**Atau pasang manual — macOS (Apple Silicon — M1 ke atas)**
+
+1. Unduh [`RLYNO-Voice-macOS.dmg`](https://github.com/rlyno/rlyno-voice/releases/latest/download/RLYNO-Voice-macOS.dmg).
 2. Buka `.dmg`, lalu seret **RLYNO-Voice** ke folder **Applications**.
 3. Buka **Terminal**, salin-tempel baris ini, lalu tekan Enter:
 
@@ -43,7 +61,7 @@ Lewati langkah itu, buka aplikasinya, lalu saat macOS menolak buka
 
 **Windows 10/11 (64-bit)**
 
-1. Unduh `RLYNO-Voice_x.y.z_x64-setup.exe` (atau `.msi`) dari [halaman rilis terbaru](https://github.com/rlyno/rlyno-voice/releases/latest).
+1. Unduh [`RLYNO-Voice-Windows-setup.exe`](https://github.com/rlyno/rlyno-voice/releases/latest/download/RLYNO-Voice-Windows-setup.exe) (atau [`.msi`](https://github.com/rlyno/rlyno-voice/releases/latest/download/RLYNO-Voice-Windows.msi)).
 2. Jalankan installernya. Kalau muncul layar biru **Windows protected your PC**, klik
    **More info → Run anyway** — installer belum ditandatangani sertifikat.
 

@@ -53,3 +53,32 @@ jobs:
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+  # Setelah semua build berhasil: tambahkan salinan installer dengan nama tetap, lalu terbitkan
+  # rilisnya. Nama tetap membuat tautan releases/latest/download/<nama> (dipakai web dan skrip
+  # pemasang) selalu menunjuk ke versi terbaru. Bila ada build yang gagal, rilis tetap draft.
+  publish:
+    needs: build-tauri
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - name: Add stable-name installers and publish
+        run: |
+          set -euo pipefail
+          VER="${TAG#v}"
+          mkdir dl && cd dl
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "RLYNO-Voice_${VER}_aarch64.dmg" \
+            --pattern "RLYNO-Voice_${VER}_x64-setup.exe" \
+            --pattern "RLYNO-Voice_${VER}_x64_en-US.msi"
+          cp "RLYNO-Voice_${VER}_aarch64.dmg"      RLYNO-Voice-macOS.dmg
+          cp "RLYNO-Voice_${VER}_x64-setup.exe"    RLYNO-Voice-Windows-setup.exe
+          cp "RLYNO-Voice_${VER}_x64_en-US.msi"    RLYNO-Voice-Windows.msi
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            RLYNO-Voice-macOS.dmg RLYNO-Voice-Windows-setup.exe RLYNO-Voice-Windows.msi
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
