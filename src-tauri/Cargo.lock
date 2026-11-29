@@ -3144,6 +3144,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "ureq 2.12.1",
+ "windows",
 ]
 
 [[package]]

@@ -43,3 +43,9 @@ ort = { version = "2.0.0-rc.15", features = ["coreml"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 ort = { version = "2.0.0-rc.15", features = ["directml"] }
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Media",
+  "Win32_Media_MediaFoundation",
+  "Win32_System_Com",
+] }

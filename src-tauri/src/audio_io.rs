@@ -417,6 +417,23 @@ fn encode_mp4_aac_file(path: &Path, channels: &[Vec<f32>], sample_rate: u32) -> 
 
     let mut encoded_ok = false;
 
+    // Windows: encoder AAC bawaan (Media Foundation), tanpa ffmpeg.
+    #[cfg(target_os = "windows")]
+    {
+        let aac_sr = crate::win_aac::aac_sample_rate(sample_rate);
+        let prepared: Vec<Vec<f32>> = crate::win_aac::prepare_for_aac(channels)
+            .iter()
+            .map(|ch| crate::dsp::resample_channel(ch, sample_rate, aac_sr))
+            .collect();
+        match crate::win_aac::encode_aac_mp4(path, &prepared, aac_sr) {
+            Ok(()) => {
+                let _ = std::fs::remove_file(&tmp_wav);
+                return Ok(());
+            }
+            Err(e) => eprintln!("[RLYNO-Voice] Media Foundation AAC gagal, coba ffmpeg: {e}"),
+        }
+    }
+
     #[cfg(target_os = "macos")]
     {
         if let Ok(out) = Command::new("/usr/bin/afconvert")
@@ -448,7 +465,7 @@ fn encode_mp4_aac_file(path: &Path, channels: &[Vec<f32>], sample_rate: u32) -> 
     let _ = std::fs::remove_file(&tmp_wav);
     if !encoded_ok {
         return Err(anyhow!(
-            "Gagal mengenkode AAC MP4 (gunakan format WAV/FLAC atau pasang ffmpeg)"
+            "Gagal menyimpan sebagai MP4/M4A di komputer ini. Pilih format WAV atau FLAC di \"Pilihan Simpan\", lalu simpan lagi."
         ));
     }
     Ok(())

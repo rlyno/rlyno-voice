@@ -2,6 +2,8 @@ pub mod audio_io;
 pub mod dsp;
 pub mod engine;
 pub mod models;
+#[cfg(target_os = "windows")]
+pub mod win_aac;
 
 use audio_io::{
     decode_audio_file, encode_wav_to_bytes, write_audio_file, BitDepth, OutputFormat,
