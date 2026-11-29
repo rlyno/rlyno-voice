@@ -1407,3 +1407,59 @@ dialog::backdrop {
   .theme-choice { border-color: var(--border-strong); }
   .theme-option:has(input:checked) { outline: 2px solid var(--text-primary); }
 }
+
+/* ==========================================================================
+   12. Kaca bawaan sistem (macOS vibrancy / Windows 11 Mica)
+   Kelas .native-glass hanya dipasang bila sistem benar-benar memberi material kaca di
+   belakang jendela. Tanpa itu, latar gradien buram di atas tetap dipakai (Windows 10, browser).
+   ========================================================================== */
+html.native-glass {
+  background: transparent;
+}
+
+.native-glass body {
+  /* Tirai tipis + rona merek, supaya teks tetap kontras di atas desktop apa pun. */
+  background-color: light-dark(rgb(246 249 250 / 0.42), rgb(10 14 20 / 0.46));
+  background-image:
+    radial-gradient(42rem 32rem at 8% 0%, light-dark(rgb(56 224 201 / 0.22), rgb(56 224 201 / 0.12)), transparent 70%),
+    radial-gradient(36rem 30rem at 100% 18%, light-dark(rgb(96 165 250 / 0.16), rgb(59 130 246 / 0.1)), transparent 70%),
+    radial-gradient(40rem 34rem at 55% 108%, light-dark(rgb(167 139 250 / 0.14), rgb(139 92 246 / 0.09)), transparent 70%);
+}
+
+.native-glass {
+  --glass-panel: light-dark(rgb(255 255 255 / 0.48), rgb(28 36 48 / 0.42));
+  --glass-inset: light-dark(rgb(255 255 255 / 0.46), rgb(255 255 255 / 0.06));
+  --glass-inset-hover: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.1));
+  --glass-edge: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.12));
+}
+
+/* macOS: title bar menyatu dengan isi. Sisakan ruang untuk tombol merah-kuning-hijau dan
+   sediakan pita atas yang bisa diseret untuk memindahkan jendela. */
+.titlebar-drag {
+  display: none;
+}
+.platform-mac .titlebar-drag {
+  display: block;
+  position: fixed;
+  inset: 0 0 auto 0;
+  block-size: 28px;
+  z-index: 1000;
+}
+.platform-mac .app-shell {
+  padding-block-start: 30px;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html.native-glass {
+    background: var(--bg-canvas);
+  }
+  .native-glass body {
+    background-color: var(--bg-canvas);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .native-glass body {
+    background-color: light-dark(rgb(246 249 250 / 0.85), rgb(10 14 20 / 0.88));
+  }
+}

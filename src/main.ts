@@ -1050,6 +1050,20 @@ if (textSizeHint) {
 }
 for (const input of textSizeInputs) input.checked = parseFloat(input.value) === currentTextScale();
 
+/* ---------------- Kaca bawaan sistem ---------------- */
+// macOS: title bar menyatu (Overlay), jadi beri ruang untuk tombol jendela.
+if (isTauriRuntime && /Mac/i.test(navigator.platform || navigator.userAgent)) {
+  document.documentElement.classList.add("platform-mac");
+}
+// Bila jendela mendapat vibrancy (macOS) / Mica (Windows 11), latar web dibuat tembus pandang.
+if (isTauriRuntime) {
+  void invoke<boolean>("native_glass_supported")
+    .then((ok) => {
+      if (ok) document.documentElement.classList.add("native-glass");
+    })
+    .catch(() => {});
+}
+
 /* ---------------- Tema ---------------- */
 type ThemeChoice = "system" | "light" | "dark";
 const THEME_KEY = "rv-theme";

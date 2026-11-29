@@ -1,1 +1,1 @@
-{"default":{"identifier":"default","description":"Default capability for RLYNO-Voice desktop window","local":true,"windows":["main"],"permissions":["core:default","core:window:allow-set-theme","dialog:default"]}}
+{"default":{"identifier":"default","description":"Default capability for RLYNO-Voice desktop window","local":true,"windows":["main"],"permissions":["core:default","core:window:allow-set-theme","core:window:allow-start-dragging","dialog:default"]}}

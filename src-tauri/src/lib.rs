@@ -431,11 +431,51 @@ fn get_sample_audio_path() -> Result<String, String> {
     Ok(out.to_string_lossy().into_owned())
 }
 
+/// Whether the window got the OS glass material (macOS vibrancy / Windows 11 Mica).
+static NATIVE_GLASS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[tauri::command]
+fn native_glass_supported() -> bool {
+    NATIVE_GLASS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Put the OS glass material behind the (transparent) window. When the OS can't do it — e.g.
+/// Windows 10 has no Mica — the web UI keeps its own opaque background, so nothing looks broken.
+fn apply_native_glass(app: &tauri::App) {
+    use tauri::Manager;
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    #[cfg(target_os = "macos")]
+    let ok = {
+        use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial, NSVisualEffectState};
+        apply_vibrancy(
+            &window,
+            NSVisualEffectMaterial::UnderWindowBackground,
+            Some(NSVisualEffectState::FollowsWindowActiveState),
+            None,
+        )
+        .is_ok()
+    };
+    #[cfg(target_os = "windows")]
+    let ok = window_vibrancy::apply_mica(&window, None).is_ok();
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let ok = {
+        let _ = &window;
+        false
+    };
+    NATIVE_GLASS.store(ok, std::sync::atomic::Ordering::Relaxed);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
+        .setup(|app| {
+            apply_native_glass(app);
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             get_system_info,
             list_models,
@@ -445,7 +485,8 @@ pub fn run() {
             export_enhanced_file,
             cancel_processing,
             remove_cached_job,
-            get_sample_audio_path
+            get_sample_audio_path,
+            native_glass_supported
         ])
         .run(tauri::generate_context!())
         .expect("Gagal menjalankan aplikasi desktop RLYNO-Voice");
