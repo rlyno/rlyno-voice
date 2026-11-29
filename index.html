@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- MANDATORY: Declare support for both light and dark themes before first paint -->
+    <meta name="color-scheme" content="light dark" />
+    <title>RLYNO-Voice — Penjernih Suara Otomatis</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Bilah Kiri (Tampilan Awal yang Disukai, Bahasa & Opsi Lebih Simpel) -->
+      <aside class="sidebar" aria-label="Pengaturan suara">
+        <header class="brand-header">
+          <div class="brand-mark" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="brand-copy">
+            <strong class="brand-title">RLYNO-Voice</strong>
+            <span class="brand-subtitle">Penjernih Suara Otomatis</span>
+          </div>
+        </header>
+
+        <section class="panel-group" aria-labelledby="mode-heading">
+          <div class="group-header">
+            <h2 id="mode-heading">Pilih Mode Suara</h2>
+            <button
+              type="button"
+              class="ghost-btn small-btn"
+              id="open-models-btn"
+              command="show-modal"
+              commandfor="models-dialog"
+            >
+              Unduhan
+            </button>
+          </div>
+
+          <div class="mode-cards" role="radiogroup" aria-labelledby="mode-heading">
+            <label class="mode-card selected" data-mode-card="fast">
+              <input type="radio" name="engine-mode" value="fast" checked />
+              <div class="mode-card-body">
+                <div class="mode-card-top">
+                  <span class="mode-title">Jernih Cepat</span>
+                  <span class="pill pill-ready" id="badge-fast">Siap</span>
+                </div>
+                <p class="mode-desc">
+                  Bersihkan suara berisik sekitar (kipas, angin, jalanan) secara instan.
+                </p>
+              </div>
+            </label>
+
+            <label class="mode-card" data-mode-card="studio">
+              <input type="radio" name="engine-mode" value="studio" />
+              <div class="mode-card-body">
+                <div class="mode-card-top">
+                  <span class="mode-title">Jernih Studio</span>
+                  <span class="pill" id="badge-studio">Anti-Gema</span>
+                </div>
+                <p class="mode-desc">
+                  Hapus suara berisik sekaligus pantulan gema ruangan agar suara lebih bulat.
+                </p>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <section class="panel-group" aria-labelledby="export-heading">
+          <h2 id="export-heading">Pilihan Simpan</h2>
+
+          <div class="field">
+            <label for="format-select">Format File Hasil</label>
+            <select id="format-select">
+              <option value="mp4" selected>MP4 / M4A (Ringan untuk HP &amp; WA)</option>
+              <option value="wav">WAV (Kualitas Penuh / Edit Video)</option>
+              <option value="flac">FLAC (Jernih &amp; Hemat Ruang)</option>
+            </select>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="auto-export-check" />
+            <span>Simpan otomatis saat selesai diproses</span>
+          </label>
+
+          <label class="check-row">
+            <input type="checkbox" id="force-mono-check" />
+            <span>Ratakan suara kiri &amp; kanan (Mono)</span>
+          </label>
+        </section>
+
+        <footer class="sidebar-footer">
+          <p class="dsp-caption">
+            100% bekerja offline di perangkat Anda — privasi rekaman aman tanpa kuota internet.
+          </p>
+        </footer>
+      </aside>
+
+      <!-- Area Utama Kanan (Dropzone + Pemutar Gelombang + Daftar Rekaman) -->
+      <main class="workspace">
+        <!-- Kotak Masukkan Rekaman -->
+        <section class="dropzone" id="dropzone" aria-label="Masukkan file rekaman">
+          <div class="dropzone-content">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12" />
+                <path d="m7 8 5-5 5 5" />
+                <path d="M20 16v2a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-2" />
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <h1>Tarik &amp; lepas rekaman suara atau video HP ke sini</h1>
+              <p>Mendukung rekaman MP4, M4A, MP3, WAV, dan FLAC — langsung dijernihkan otomatis.</p>
+            </div>
+            <div class="dropzone-actions">
+              <button type="button" class="primary-btn" id="pick-files-btn">Pilih File…</button>
+              <button type="button" class="ghost-btn" id="demo-signal-btn">Contoh Suara</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Kartu Pemutar & Pengatur Kejernihan -->
+        <section class="preview-card" id="preview-card" aria-labelledby="preview-title">
+          <div class="preview-header">
+            <div class="preview-file-meta">
+              <h2 id="preview-title" class="preview-heading">Belum ada rekaman dipilih</h2>
+              <p id="preview-submeta" class="preview-submeta">
+                Pilih file rekaman di atas untuk mendengarkan perbedaan sebelum dan sesudah dijernihkan.
+              </p>
+            </div>
+            <div class="telemetry-strip" id="telemetry-strip" hidden>
+              <span class="metric-chip accent" id="metric-mode">Mode: Jernih Cepat</span>
+            </div>
+          </div>
+
+          <div class="waveform-stage">
+            <canvas id="waveform-canvas" width="900" height="140" aria-hidden="true"></canvas>
+            <div class="seek-row">
+              <label for="seek-slider" class="sr-only">Posisi waktu putar</label>
+              <input
+                type="range"
+                id="seek-slider"
+                min="0"
+                max="1000"
+                step="1"
+                value="0"
+                disabled
+              />
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <div class="transport-group">
+              <button type="button" class="primary-btn" id="play-btn" disabled>
+                Putar
+              </button>
+              <button
+                type="button"
+                class="ghost-btn compare-btn"
+                id="ab-btn"
+                aria-pressed="false"
+                disabled
+                title="Dengarkan suara asli sebelum dijernihkan"
+              >
+                Suara Asli
+              </button>
+              <span class="time-readout" id="time-readout">0:00 / 0:00</span>
+            </div>
+
+            <div class="strength-group">
+              <div class="strength-label-row">
+                <label for="strength-slider">Tingkat Kejernihan</label>
+                <span class="strength-value" id="strength-output">90%</span>
+              </div>
+              <input
+                type="range"
+                id="strength-slider"
+                min="0"
+                max="100"
+                step="1"
+                value="90"
+                aria-valuetext="90 persen kejernihan"
+              />
+            </div>
+
+            <div class="export-trigger-group">
+              <button type="button" class="primary-btn" id="export-current-btn" disabled>
+                Simpan Hasil…
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Daftar Rekaman -->
+        <section class="queue-section" aria-labelledby="queue-heading">
+          <div class="queue-header">
+            <div class="queue-title-wrap">
+              <h2 id="queue-heading">Daftar Rekaman</h2>
+              <span class="queue-count" id="queue-count">0 file</span>
+            </div>
+            <div class="queue-actions">
+              <button type="button" class="ghost-btn small-btn" id="cancel-batch-btn" hidden>
+                Batalkan
+              </button>
+              <button type="button" class="ghost-btn small-btn" id="clear-queue-btn" disabled>
+                Bersihkan
+              </button>
+            </div>
+          </div>
+
+          <ul class="queue-list" id="queue-list" aria-label="Daftar rekaman">
+            <li class="queue-empty" id="queue-empty">
+              Belum ada rekaman. Anda bisa memasukkan satu atau banyak file sekaligus.
+            </li>
+          </ul>
+        </section>
+
+        <div id="live-status" class="status-bar" role="status" aria-live="polite">
+          Siap menjernihkan rekaman suara Anda.
+        </div>
+      </main>
+    </div>
+
+    <!-- Dialog Unduhan Mesin Suara -->
+    <dialog id="models-dialog" aria-labelledby="models-dialog-title" closedby="any">
+      <div class="dialog-header">
+        <h1 id="models-dialog-title">Mesin Penjernih Suara (Offline)</h1>
+        <form method="dialog">
+          <button value="close" class="ghost-btn small-btn" autofocus>Tutup</button>
+        </form>
+      </div>
+      <p class="dialog-lead">
+        Cukup diunduh satu kali, selanjutnya RLYNO-Voice bekerja sepenuhnya tanpa internet.
+      </p>
+
+      <div class="model-manager-list" id="model-manager-list"></div>
+
+      <div class="dialog-download-box" id="dialog-download-box" hidden>
+        <div class="download-meta">
+          <span id="download-label">Menyiapkan mesin suara…</span>
+          <span id="download-pct">0%</span>
+        </div>
+        <progress id="download-progress" max="100" aria-labelledby="download-label"></progress>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

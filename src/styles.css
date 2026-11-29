@@ -1,0 +1,1258 @@
+/* ==========================================================================
+   1. Dark Mode & Design Tokens (modern-web-guidance: dark-mode)
+   ========================================================================== */
+:root {
+  --bg-canvas-light: #f4f6f9;
+  --bg-canvas-dark: #0d1117;
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: #151b23;
+  --bg-elevated-light: #eef2f7;
+  --bg-elevated-dark: #1d2530;
+
+  --border-subtle-light: #d0d8e2;
+  --border-subtle-dark: #2c3645;
+  --border-strong-light: #94a3b8;
+  --border-strong-dark: #4b5b72;
+
+  --text-primary-light: #0f172a;
+  --text-primary-dark: #f1f5f9;
+  --text-secondary-light: #475569;
+  --text-secondary-dark: #94a3b8;
+
+  --brand-light: #0b6e66;
+  --brand-dark: #38e0c9;
+  --brand-contrast-light: #ffffff;
+  --brand-contrast-dark: #062521;
+
+  /* >= 3:1 contrast track colors against surface */
+  --control-track-light: #8d9bb0;
+  --control-track-dark: #58677d;
+
+  --scrollbar-track-light: #e5eaf1;
+  --scrollbar-track-dark: #161c24;
+  --scrollbar-thumb-light: #64748b;
+  --scrollbar-thumb-dark: #8899b0;
+
+  --danger-light: #b91c1c;
+  --danger-dark: #f87171;
+
+  --bg-canvas: var(--bg-canvas-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-elevated: var(--bg-elevated-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-strong: var(--border-strong-light);
+  --text-primary: var(--text-primary-light);
+  --text-secondary: var(--text-secondary-light);
+  --brand: var(--brand-light);
+  --brand-contrast: var(--brand-contrast-light);
+  --control-track: var(--control-track-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+  --danger: var(--danger-light);
+
+  /* MANDATORY: Fallback for browsers without light-dark() support */
+  @media (prefers-color-scheme: dark) {
+    --bg-canvas: var(--bg-canvas-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-elevated: var(--bg-elevated-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --border-strong: var(--border-strong-dark);
+    --text-primary: var(--text-primary-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --brand: var(--brand-dark);
+    --brand-contrast: var(--brand-contrast-dark);
+    --control-track: var(--control-track-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    --danger: var(--danger-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+    --bg-elevated: light-dark(var(--bg-elevated-light), var(--bg-elevated-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+    --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+    --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+    --brand: light-dark(var(--brand-light), var(--brand-dark));
+    --brand-contrast: light-dark(var(--brand-contrast-light), var(--brand-contrast-dark));
+    --control-track: light-dark(var(--control-track-light), var(--control-track-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+    --danger: light-dark(var(--danger-light), var(--danger-dark));
+  }
+
+  /* MANDATORY: Apply color-scheme to :root for viewport-wide theming */
+  color-scheme: light dark;
+  accent-color: var(--brand);
+  /* Do NOT animate or transition scrollbar-color */
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+@supports not (scrollbar-color: auto) {
+  .sidebar,
+  .queue-list {
+    scrollbar-width: auto;
+  }
+  .sidebar::-webkit-scrollbar,
+  .queue-list::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  .sidebar::-webkit-scrollbar-thumb,
+  .queue-list::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+  }
+  .sidebar::-webkit-scrollbar-track,
+  .queue-list::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  min-block-size: 100dvh;
+  user-select: none;
+}
+
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   2. Two-Column Studio App Shell (Sidebar + Main Workspace)
+   ========================================================================== */
+.app-shell {
+  display: grid;
+  grid-template-columns: 285px minmax(0, 1fr);
+  block-size: 100dvh;
+  overflow: hidden;
+}
+
+.sidebar {
+  background: var(--bg-surface);
+  border-inline-end: 1px solid var(--border-subtle);
+  padding: 1.15rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  overflow-y: auto;
+  min-inline-size: 0;
+}
+
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-inline-size: 0;
+}
+
+.brand-mark {
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
+  border-radius: 0.65rem;
+  background: var(--brand);
+  color: var(--brand-contrast);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.brand-mark span {
+  inline-size: 2.5px;
+  border-radius: 99px;
+  background: currentColor;
+}
+.brand-mark span:nth-child(1),
+.brand-mark span:nth-child(5) {
+  block-size: 7px;
+}
+.brand-mark span:nth-child(2),
+.brand-mark span:nth-child(4) {
+  block-size: 13px;
+}
+.brand-mark span:nth-child(3) {
+  block-size: 18px;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.brand-title {
+  font-size: 1.06rem;
+  letter-spacing: -0.01em;
+}
+
+.brand-subtitle {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.panel-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.panel-group h2 {
+  margin: 0;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.mode-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.mode-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem 0.8rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.mode-card.selected {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+
+.mode-card input[type="radio"] {
+  margin-block-start: 0.2rem;
+}
+
+.mode-card-body {
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.mode-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.mode-title {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.mode-desc {
+  margin: 0.25rem 0 0;
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+}
+
+.pill {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.pill-ready {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-inline-size: 0;
+}
+
+.field label {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+select {
+  inline-size: 100%;
+  padding: 0.48rem 0.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.83rem;
+}
+
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.81rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.sidebar-footer {
+  margin-block-start: auto;
+  padding-block-start: 0.7rem;
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.dsp-caption {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   3. Workspace, Dropzone & Buttons
+   ========================================================================== */
+.workspace {
+  padding: 1.15rem 1.35rem;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 0.95rem;
+  overflow: hidden;
+  min-inline-size: 0;
+}
+
+.dropzone {
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 0.85rem;
+  background: var(--bg-surface);
+  padding: 0.95rem 1.15rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.dropzone.drag-active {
+  border-color: var(--brand);
+  background: var(--bg-elevated);
+}
+
+.dropzone-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.dropzone-icon {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 0.7rem;
+  background: var(--bg-elevated);
+  color: var(--brand);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.dropzone-text {
+  flex: 1;
+  min-inline-size: 14rem;
+}
+
+.dropzone-text h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.dropzone-text p {
+  margin: 0.18rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.dropzone-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  padding: 0.48rem 0.9rem;
+  font-weight: 600;
+  font-size: 0.84rem;
+  transition: opacity 0.15s ease, transform 0.08s ease;
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.primary-btn {
+  background: var(--brand);
+  color: var(--brand-contrast);
+}
+
+.secondary-btn {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.ghost-btn {
+  background: transparent;
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+.compare-btn[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--brand-contrast);
+  border-color: var(--brand);
+}
+
+.small-btn {
+  padding: 0.28rem 0.62rem;
+  font-size: 0.76rem;
+}
+
+/* ==========================================================================
+   4. Preview Card & Waveform
+   ========================================================================== */
+.preview-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
+  padding: 0.95rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  min-inline-size: 0;
+}
+
+.preview-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-inline-size: 0;
+}
+
+.preview-file-meta {
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.preview-heading {
+  margin: 0;
+  font-size: 0.96rem;
+  overflow-wrap: anywhere;
+}
+
+.preview-submeta {
+  margin: 0.15rem 0 0;
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+}
+
+.telemetry-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.metric-chip {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.metric-chip.accent {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.waveform-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+#waveform-canvas {
+  inline-size: 100%;
+  block-size: 112px;
+  border-radius: 0.55rem;
+  background: var(--bg-elevated);
+  cursor: pointer;
+  display: block;
+}
+
+.controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+}
+
+.transport-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.time-readout {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  min-inline-size: 5.8rem;
+}
+
+.strength-group {
+  flex: 1;
+  min-inline-size: 13rem;
+  max-inline-size: 22rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.strength-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  margin-block-end: -0.3rem;
+}
+
+.strength-value {
+  font-weight: 700;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   5. Range Slider (modern-web-guidance: slider)
+   ========================================================================== */
+input[type="range"] {
+  --slider-track-size: 0.45rem;
+  --slider-thumb-size: 1.15rem;
+  --slider-track-radius: 999px;
+  --slider-thumb-radius: 50%;
+  --slider-track-color: var(--control-track);
+  --slider-fill-color: var(--brand);
+  --slider-thumb-color: var(--slider-fill-color);
+  --slider-direction: to right;
+
+  &:dir(rtl) {
+    --slider-direction: to left;
+  }
+
+  --attr-min: attr(min type(<number>), 0);
+  --attr-max: attr(max type(<number>), 100);
+  --control-value: attr(value type(<number>), 50);
+  --slider-progress: calc(
+    progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%
+  );
+
+  appearance: none;
+  inline-size: 100%;
+  block-size: 2.1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+@supports not (opacity: progress(1, 0, 100)) {
+  input[type="range"] {
+    --slider-progress: calc(
+      (var(--control-value) - var(--attr-min)) /
+      (var(--attr-max) - var(--attr-min)) * 100%
+    );
+  }
+}
+
+#seek-slider {
+  --slider-track-size: 0.3rem;
+  --slider-thumb-size: 0.9rem;
+  block-size: 1.35rem;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: linear-gradient(
+    var(--slider-direction),
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-track-color) var(--slider-progress)
+  );
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc(
+    (var(--slider-track-size) - var(--slider-thumb-size)) / 2
+  );
+  border: 2px solid var(--bg-surface);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+}
+
+input[type="range"]::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border: 0;
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-track-color);
+}
+
+input[type="range"]::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: var(--slider-track-radius);
+  background: var(--slider-fill-color);
+}
+
+input[type="range"]::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 2px solid var(--bg-surface);
+  border-radius: var(--slider-thumb-radius);
+  background: var(--slider-thumb-color);
+}
+
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--slider-fill-color);
+  outline-offset: 4px;
+}
+
+/* ==========================================================================
+   6. Native Progress Bar (modern-web-guidance: progress)
+   ========================================================================== */
+progress {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  container-type: inline-size;
+  inline-size: 100%;
+  block-size: 0.45rem;
+  --progress-bar-radius: 1e5px;
+  --progress-bar-track: var(--control-track);
+  --progress-bar-fill: var(--brand);
+  --progress-bar-indeterminate-size: 30%;
+  --progress-bar-indeterminate-animation-duration: 1.5s;
+  border-radius: var(--progress-bar-radius);
+  background: var(--progress-bar-track);
+
+  @media (prefers-reduced-motion: reduce) {
+    --progress-bar-indeterminate-animation-duration: 10s;
+  }
+}
+
+progress:dir(rtl) {
+  --progress-bar-indeterminate-animation: progress-bar-indeterminate
+    var(--progress-bar-indeterminate-animation-duration) infinite linear reverse;
+}
+
+progress:indeterminate {
+  --progress-bar-animation: var(
+    --progress-bar-indeterminate-animation,
+    progress-bar-indeterminate var(--progress-bar-indeterminate-animation-duration) infinite linear
+  );
+}
+
+progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+progress::-webkit-progress-value {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.25s;
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+progress::-moz-progress-bar {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 0.25s;
+  animation: var(--progress-bar-animation, revert-rule);
+}
+
+@keyframes progress-bar-indeterminate {
+  from,
+  to {
+    inline-size: var(--progress-bar-indeterminate-size);
+    margin-right: auto;
+  }
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100cqi;
+  }
+}
+
+/* ==========================================================================
+   7. Queue List & Filename Overflow (single-line-overflow)
+   ========================================================================== */
+.queue-section {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
+  padding: 0.8rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+.queue-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.queue-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+}
+
+.queue-title-wrap h2 {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.queue-count {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.queue-actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.queue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-block-size: 0;
+}
+
+.queue-empty {
+  padding: 1.35rem 0.75rem;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.queue-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(130px, 1fr) auto;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.6rem;
+  background: var(--bg-elevated);
+  border: 1px solid transparent;
+  min-inline-size: 0;
+}
+
+.queue-item.active-item {
+  border-color: var(--brand);
+}
+
+.queue-item:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.queue-item-main {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  cursor: pointer;
+}
+
+.filename {
+  display: flex;
+  white-space: nowrap;
+  min-inline-size: 0;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.filename > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-sub {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-sub.error-text {
+  color: var(--danger);
+}
+
+.queue-progress-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.queue-stage-label {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.status-bar {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   8. Native Modal Dialog (modern-web-guidance: dialog)
+   ========================================================================== */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(3px);
+}
+
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  inline-size: min(32rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dialog-header h1 {
+  margin: 0;
+  font-size: 1.04rem;
+}
+
+.dialog-lead {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.model-manager-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.model-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.65rem;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.model-row-info {
+  min-inline-size: 0;
+  flex: 1;
+}
+
+.model-row-info strong {
+  display: block;
+  font-size: 0.88rem;
+}
+
+.model-row-info p {
+  margin: 0.2rem 0 0;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.dialog-download-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.6rem;
+  background: var(--bg-elevated);
+}
+
+.download-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   9. Glass Effect Layer
+   Frosted, translucent surfaces floating over an ambient teal backdrop.
+   Falls back to solid surfaces when the user asks for reduced transparency
+   or the engine lacks backdrop-filter.
+   ========================================================================== */
+:root {
+  --glass-blur: 22px;
+  --glass-sat: 170%;
+
+  /* Panels (sidebar, cards) */
+  --glass-panel: light-dark(rgb(255 255 255 / 0.55), rgb(22 29 38 / 0.5));
+  /* Nested surfaces inside panels (mode cards, rows, inputs) */
+  --glass-inset: light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.05));
+  --glass-inset-hover: light-dark(rgb(255 255 255 / 0.72), rgb(255 255 255 / 0.09));
+  --glass-edge: light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.1));
+  --glass-edge-soft: light-dark(rgb(15 23 42 / 0.08), rgb(255 255 255 / 0.07));
+  --glass-highlight: light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.14));
+  --glass-shadow: light-dark(
+    0 10px 30px -12px rgb(15 40 60 / 0.22),
+    0 14px 40px -14px rgb(0 0 0 / 0.6)
+  );
+  --glass-brand-tint: light-dark(rgb(11 110 102 / 0.1), rgb(56 224 201 / 0.12));
+}
+
+body {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(42rem 32rem at 8% 0%, light-dark(rgb(56 224 201 / 0.38), rgb(56 224 201 / 0.2)), transparent 70%),
+    radial-gradient(36rem 30rem at 100% 18%, light-dark(rgb(96 165 250 / 0.3), rgb(59 130 246 / 0.17)), transparent 70%),
+    radial-gradient(40rem 34rem at 55% 108%, light-dark(rgb(167 139 250 / 0.24), rgb(139 92 246 / 0.15)), transparent 70%);
+  background-attachment: fixed;
+}
+
+/* --- Shared glass panel recipe ------------------------------------------ */
+.sidebar,
+.dropzone,
+.preview-card,
+.queue-section,
+dialog[open] {
+  background: var(--glass-panel);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border: 1px solid var(--glass-edge);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    var(--glass-shadow);
+}
+
+/* The app shell gets breathing room so the sidebar floats like the cards. */
+.app-shell {
+  grid-template-columns: 292px minmax(0, 1fr);
+  padding: 0.75rem;
+  gap: 0.75rem;
+}
+
+.sidebar {
+  border-radius: 1.1rem;
+}
+
+.workspace {
+  padding: 0.4rem 0.6rem 0.4rem 0.2rem;
+}
+
+.dropzone,
+.preview-card,
+.queue-section {
+  border-radius: 1.1rem;
+}
+
+.dropzone {
+  border-style: dashed;
+  border-width: 1.5px;
+  border-color: light-dark(rgb(11 110 102 / 0.35), rgb(56 224 201 / 0.3));
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dropzone.drag-active {
+  background: var(--glass-brand-tint);
+  border-color: var(--brand);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 0 0 4px light-dark(rgb(11 110 102 / 0.12), rgb(56 224 201 / 0.14)),
+    var(--glass-shadow);
+}
+
+.sidebar-footer {
+  border-block-start-color: var(--glass-edge-soft);
+}
+
+/* --- Brand mark: solid logo with a soft glow ------------------------------ */
+.brand-mark {
+  background: #71ddca;
+  color: #0f2421;
+  border-radius: 0.7rem;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    0 6px 18px -6px rgb(56 224 201 / 0.55);
+}
+
+/* --- Nested glass surfaces ---------------------------------------------- */
+.mode-card,
+.queue-item,
+.model-row,
+.dialog-download-box,
+.dropzone-icon,
+.metric-chip,
+#waveform-canvas,
+select {
+  background: var(--glass-inset);
+  border: 1px solid var(--glass-edge-soft);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+.mode-card {
+  border-radius: 0.85rem;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mode-card:hover,
+.queue-item:hover {
+  background: var(--glass-inset-hover);
+}
+
+.mode-card.selected {
+  background: var(--glass-brand-tint);
+  border-color: var(--brand);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 0 0 1px var(--brand),
+    0 8px 22px -12px light-dark(rgb(11 110 102 / 0.5), rgb(56 224 201 / 0.45));
+}
+
+.queue-item {
+  border-radius: 0.75rem;
+}
+
+.queue-item.active-item {
+  background: var(--glass-brand-tint);
+  border-color: var(--brand);
+}
+
+.dropzone-icon {
+  border-radius: 0.85rem;
+}
+
+#waveform-canvas {
+  border-radius: 0.8rem;
+}
+
+select {
+  border-radius: 0.6rem;
+}
+
+.pill {
+  background: var(--glass-inset);
+  border-color: var(--glass-edge-soft);
+}
+
+.pill-ready,
+.metric-chip.accent {
+  background: var(--glass-brand-tint);
+  border-color: light-dark(rgb(11 110 102 / 0.45), rgb(56 224 201 / 0.45));
+  color: var(--brand);
+}
+
+/* --- Buttons ------------------------------------------------------------ */
+button {
+  border-radius: 0.65rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease,
+    opacity 0.15s ease, transform 0.08s ease;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.primary-btn {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 60%),
+    var(--brand);
+  border-color: light-dark(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.25));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 6px 16px -8px light-dark(rgb(11 110 102 / 0.7), rgb(56 224 201 / 0.6));
+}
+
+.primary-btn:not(:disabled):hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.4),
+    0 8px 22px -8px light-dark(rgb(11 110 102 / 0.8), rgb(56 224 201 / 0.75));
+}
+
+.ghost-btn,
+.secondary-btn {
+  background: var(--glass-inset);
+  border-color: var(--glass-edge-soft);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.ghost-btn:not(:disabled):hover,
+.secondary-btn:not(:disabled):hover {
+  background: var(--glass-inset-hover);
+}
+
+.compare-btn[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--brand-contrast);
+  border-color: var(--brand);
+}
+
+/* Slider thumb picks up a glassy ring */
+input[type="range"]::-webkit-slider-thumb {
+  border-color: light-dark(#ffffff, #0d1117);
+  box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.35);
+}
+
+/* --- Dialog ------------------------------------------------------------- */
+dialog[open] {
+  border-radius: 1.2rem;
+  --glass-panel: light-dark(rgb(255 255 255 / 0.72), rgb(22 29 38 / 0.72));
+}
+
+dialog::backdrop {
+  background: rgb(5 10 15 / 0.35);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+}
+
+/* --- Accessibility & fallbacks ----------------------------------------- */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-panel: var(--bg-surface);
+    --glass-inset: var(--bg-elevated);
+    --glass-inset-hover: var(--bg-elevated);
+    --glass-edge: var(--border-subtle);
+  }
+  .sidebar,
+  .dropzone,
+  .preview-card,
+  .queue-section,
+  dialog[open],
+  .ghost-btn,
+  .secondary-btn {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glass-panel: var(--bg-surface);
+    --glass-inset: var(--bg-elevated);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --glass-edge: var(--border-strong);
+    --glass-edge-soft: var(--border-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active {
+    transform: none;
+  }
+}
