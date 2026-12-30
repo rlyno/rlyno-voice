@@ -15,6 +15,19 @@ pub struct Word {
     pub end: f32,
 }
 
+/// Kata dengan waktu mentah dari Whisper. Waktu DTW sebuah token jatuh sedikit sebelum token itu
+/// selesai diucapkan, bukan saat mulai.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TimedWord {
+    pub text: String,
+    /// Waktu token pertama dan token terakhir kata ini.
+    pub first: f32,
+    pub last: f32,
+}
+
+/// Jarak rata-rata dari waktu DTW token terakhir ke akhir kata, diukur pada kata yang batasnya diketahui.
+const DTW_LEAD: f32 = 0.1;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CutKind {
@@ -130,29 +143,44 @@ impl Activity {
         out
     }
 
-    /// Menentukan ujung setiap kata. Whisper hanya memberi titik mulai yang bisa dipercaya.
-    pub fn close_words(&self, words: &mut [Word]) {
-        for i in 0..words.len() {
-            let next = words.get(i + 1).map_or(self.duration(), |w| w.start);
-            let letters = words[i].text.chars().filter(|c| c.is_alphanumeric()).count() as f32;
-            let longest = words[i].start + 0.25 + 0.11 * letters;
-            let mut end = longest.min(next).max(words[i].start + 0.02);
-            // Berhenti di jeda pertama setelah kata benar-benar mulai.
-            if let Some((a, _)) = self.runs_in(false, words[i].start + 0.12, end) {
-                end = a;
-            }
-            words[i].end = end;
-        }
+    /// Rentang bersuara yang memuat `at`, atau yang baru saja selesai sebelum `at`.
+    fn sound_at(&self, sounds: &[(f32, f32)], at: f32) -> Option<(f32, f32)> {
+        sounds
+            .iter()
+            .copied()
+            .find(|&(a, b)| at >= a && at < b)
+            .or_else(|| sounds.iter().rev().copied().find(|&(_, b)| b <= at && at - b < 0.25))
+            .or_else(|| sounds.iter().copied().find(|&(a, _)| a > at && a - at < 0.25))
     }
 
-    fn runs_in(&self, voiced: bool, from: f32, to: f32) -> Option<(f32, f32)> {
-        let (a, b) = (index(from).min(self.voiced.len()), index(to).min(self.voiced.len()));
-        if a >= b {
-            return None;
+    /// Menentukan awal dan akhir setiap kata. Kata mulai di awal bunyinya bila ada jeda sebelumnya,
+    /// atau tepat saat kata sebelumnya selesai bila keduanya tersambung.
+    pub fn place_words(&self, timed: &[TimedWord]) -> Vec<Word> {
+        let sounds = self.runs(true);
+        let mut words: Vec<Word> = Vec::with_capacity(timed.len());
+        let mut previous = 0.0f32;
+        for (i, w) in timed.iter().enumerate() {
+            let next = timed.get(i + 1).map_or(self.duration(), |n| n.first);
+            let mut start = previous;
+            if let Some((a, _)) = self.sound_at(&sounds, w.first) {
+                start = start.max(a);
+            }
+            // Token terakhir bisa jatuh di bunyi lain kalau kata itu punya celah di tengah.
+            let mut end = w.last + DTW_LEAD;
+            if let Some((_, b)) = self.sound_at(&sounds, w.last) {
+                // Bunyi yang segera berakhir adalah akhir kata ini, bukan kata baru.
+                if end > b || b - end < 0.15 {
+                    end = b;
+                }
+            }
+            end = end.min((next - 0.02).max(w.last)).max(start + 0.05);
+            // Kata yang terlalu panjang menyembunyikan "eee" yang dilewatkan transkrip.
+            let letters = w.text.chars().filter(|c| c.is_alphanumeric()).count() as f32;
+            start = start.max(end - (0.35 + 0.13 * letters)).min(w.first.max(previous));
+            words.push(Word { text: w.text.clone(), start, end });
+            previous = end;
         }
-        runs(&self.voiced[a..b], voiced)
-            .first()
-            .map(|&(x, y)| ((a + x) as f32 * FRAME_SECS, (a + y) as f32 * FRAME_SECS))
+        words
     }
 }
 
@@ -324,19 +352,26 @@ fn fillers(words: &[Word]) -> Vec<Cut> {
     out
 }
 
-/// Suara yang tidak ditempati kata mana pun. Yang pendek langsung dipotong; yang panjang mungkin
-/// ucapan yang terlewat oleh transkrip, jadi hanya disarankan.
+/// Suara yang tidak ditempati kata mana pun. Yang pendek dan berdiri sendiri di antara jeda langsung
+/// dipotong. Yang menempel pada kata mungkin bagian dari kata itu, dan yang panjang mungkin ucapan yang
+/// terlewat oleh transkrip, jadi keduanya hanya disarankan.
 fn loose_sounds(activity: &Activity, words: &[Word]) -> Vec<Cut> {
     let mut free = activity.voiced.clone();
     for w in words {
         let (a, b) = (index(w.start - 0.06).min(free.len()), index(w.end + 0.1).min(free.len()));
         free[a..b.max(a)].fill(false);
     }
+    let quiet = |i: Option<usize>| i.and_then(|i| activity.voiced.get(i)).map_or(true, |v| !v);
     runs(&free, true)
         .into_iter()
-        .map(|(a, b)| (a as f32 * FRAME_SECS, b as f32 * FRAME_SECS))
-        .filter(|(a, b)| b - a >= 0.22)
-        .map(|(start, end)| Cut { start, end, kind: CutKind::Sound, sure: false, on: end - start <= 0.9 })
+        .filter(|(a, b)| b - a >= 22)
+        .map(|(a, b)| Cut {
+            start: a as f32 * FRAME_SECS,
+            end: b as f32 * FRAME_SECS,
+            kind: CutKind::Sound,
+            sure: false,
+            on: b - a <= 90 && quiet(a.checked_sub(1)) && quiet(Some(b)),
+        })
         .collect()
 }
 
@@ -578,13 +613,61 @@ mod tests {
         assert!(retakes(&w).is_empty());
     }
 
+    fn timed(spec: &[(&str, f32, f32)]) -> Vec<TimedWord> {
+        spec.iter().map(|&(text, first, last)| TimedWord { text: text.into(), first, last }).collect()
+    }
+
+    /// Waktu token dan batas bunyi dari rekaman uji: "Pertama, saya, saya siapkan air panas."
     #[test]
-    fn word_ends_stop_at_silence() {
-        let act = Activity::new(&audio(4.0, &[(0.5, 0.9), (2.0, 3.5)]));
-        let mut w = words("ya@0.5 menggunakan@2.0");
-        act.close_words(&mut w);
-        assert!((w[0].end - 0.9).abs() < 0.06, "{w:?}");
-        assert!(w[1].end > 2.9 && w[1].end <= 3.5);
+    fn words_start_where_their_sound_starts() {
+        let act = Activity::new(&audio(19.0, &[(14.84, 15.39), (15.59, 16.1), (16.3, 17.03), (17.11, 18.17)]));
+        let w = act.place_words(&timed(&[
+            ("Pertama,", 14.92, 15.28),
+            ("saya,", 16.0, 16.0),
+            ("saya", 16.64, 16.64),
+            ("siapkan", 16.92, 17.24),
+            ("air", 17.56, 17.56),
+            ("panas.", 17.86, 18.12),
+        ]));
+        assert!((w[2].start - 16.3).abs() < 0.04, "{w:?}");
+        let cuts = detect(&act, &w, &Options::default());
+        let on: Vec<&Cut> = cuts.iter().filter(|c| c.on && c.kind != CutKind::Silence).collect();
+        assert_eq!(on.len(), 1, "{cuts:?}");
+        assert!(on[0].kind == CutKind::Repeat && on[0].end <= 16.32, "{cuts:?}");
+    }
+
+    /// (kata, token pertama, token terakhir, mulai asli, selesai asli), diukur dengan kata yang direkam terpisah.
+    #[test]
+    fn placed_words_match_known_boundaries() {
+        let known = [
+            ("Hari,", 0.79, 0.79, 0.50, 0.94), ("ini,", 1.29, 1.29, 1.06, 1.42),
+            ("kita,", 1.85, 1.85, 1.53, 1.95), ("akan,", 2.41, 2.41, 2.06, 2.52),
+            ("bahas,", 2.83, 3.17, 2.63, 3.23), ("tiga,", 3.49, 3.63, 3.35, 3.72),
+            ("cara,", 4.15, 4.15, 3.84, 4.26), ("menyeduh,", 4.55, 4.85, 4.38, 4.91),
+            ("kopi.", 5.23, 5.39, 5.03, 5.45), ("Pertama,", 6.17, 6.49, 6.04, 6.59),
+            ("saya,", 7.11, 7.11, 6.71, 7.25), ("siapkan,", 7.59, 7.99, 7.37, 8.06),
+            ("air,", 8.51, 8.51, 8.19, 8.57), ("panas,", 8.89, 9.17, 8.69, 9.23),
+            ("sekitar,", 9.61, 9.95, 9.36, 9.99), ("sembilan,", 10.51, 10.67, 10.12, 10.78),
+            ("puluh,", 11.05, 11.25, 10.90, 11.30), ("derajat.", 11.59, 11.93, 11.43, 11.96),
+            ("Lalu,", 12.69, 12.87, 12.55, 12.97), ("kita,", 13.39, 13.39, 13.09, 13.50),
+            ("menunggu,", 13.81, 14.11, 13.62, 14.16), ("sebentar.", 14.51, 14.81, 14.28, 14.92),
+        ];
+        // Ucapan memudar di tepinya: di rekaman asli bunyi terdeteksi sekitar 10 ms lebih sempit.
+        let act = Activity::new(&audio(16.02, &known.map(|k| (k.3 + 0.01, k.4 - 0.01))));
+        let w = act.place_words(&timed(&known.map(|k| (k.0, k.1, k.2))));
+        for (w, k) in w.iter().zip(&known) {
+            assert!((w.start - k.3).abs() < 0.13 && (w.end - k.4).abs() < 0.13, "{w:?} {k:?}");
+        }
+        let cuts = detect(&act, &w, &Options::default());
+        assert!(cuts.iter().all(|c| c.kind == CutKind::Silence), "{cuts:?}");
+    }
+
+    #[test]
+    fn sound_attached_to_a_word_is_only_suggested() {
+        let act = Activity::new(&audio(5.0, &[(0.5, 1.0), (2.0, 3.0)]));
+        let cuts = loose_sounds(&act, &words("halo@2.5-3.0"));
+        let on: Vec<bool> = cuts.iter().map(|c| c.on).collect();
+        assert_eq!(on, [true, false], "{cuts:?}");
     }
 
     #[test]

@@ -1,6 +1,6 @@
-//! Transkripsi lokal dengan Whisper large-v3-turbo (whisper.cpp), dengan waktu mulai per kata.
+//! Transkripsi lokal dengan Whisper large-v3-turbo (whisper.cpp), dengan waktu per kata.
 
-use super::detect::{Activity, Word, RATE};
+use super::detect::{Activity, TimedWord, Word, RATE};
 use crate::models::app_models_dir;
 use crate::tts::install::{download_verified, CANCELLED};
 use anyhow::{anyhow, Result};
@@ -63,8 +63,18 @@ pub fn transcribe(
     activity: &Activity,
     lang: &str,
     cancel: &AtomicBool,
-    mut on_progress: impl FnMut(f32),
+    on_progress: impl FnMut(f32),
 ) -> Result<Vec<Word>> {
+    Ok(activity.place_words(&timed_words(mono16k, activity, lang, cancel, on_progress)?))
+}
+
+fn timed_words(
+    mono16k: &[f32],
+    activity: &Activity,
+    lang: &str,
+    cancel: &AtomicBool,
+    mut on_progress: impl FnMut(f32),
+) -> Result<Vec<TimedWord>> {
     whisper_rs::install_logging_hooks();
     let mut params = WhisperContextParameters::default();
     params.use_gpu(true).flash_attn(false).dtw_parameters(DtwParameters {
@@ -78,7 +88,7 @@ pub fn transcribe(
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).min(8) as i32;
 
     let chunks = activity.chunks(MAX_CHUNK_SECS);
-    let mut words: Vec<Word> = Vec::new();
+    let mut words: Vec<TimedWord> = Vec::new();
     for (n, &(from, to)) in chunks.iter().enumerate() {
         if cancel.load(Ordering::SeqCst) {
             return Err(anyhow!(CANCELLED));
@@ -115,31 +125,38 @@ pub fn transcribe(
         }
         words.extend(join_tokens(&tokens, from, to));
     }
-    activity.close_words(&mut words);
     on_progress(1.0);
     Ok(words)
 }
 
 /// Token Whisper adalah potongan kata; kata baru selalu diawali spasi. Satu huruf bisa terbagi ke dua
 /// token, jadi byte digabung dulu sebelum dibaca sebagai teks.
-fn join_tokens(tokens: &[(Vec<u8>, f32)], from: f32, to: f32) -> Vec<Word> {
-    let mut raw: Vec<(Vec<u8>, f32)> = Vec::new();
+fn join_tokens(tokens: &[(Vec<u8>, f32)], from: f32, to: f32) -> Vec<TimedWord> {
+    let mut raw: Vec<(Vec<u8>, f32, f32)> = Vec::new();
     for (bytes, at) in tokens {
+        // Tanda baca jatuh di jeda setelah kata, jadi waktunya tidak dipakai.
+        let spoken = bytes.iter().any(|b| b.is_ascii_alphanumeric() || !b.is_ascii());
         match raw.last_mut() {
-            Some((word, _)) if !bytes.starts_with(b" ") => word.extend(bytes),
-            _ => raw.push((bytes.clone(), *at)),
+            Some((word, _, last)) if !bytes.starts_with(b" ") => {
+                word.extend(bytes);
+                if spoken {
+                    *last = *at;
+                }
+            }
+            _ => raw.push((bytes.clone(), *at, *at)),
         }
     }
     let mut previous = from;
     raw.into_iter()
-        .filter_map(|(bytes, at)| {
+        .filter_map(|(bytes, first, last)| {
             let text = String::from_utf8_lossy(&bytes).trim().to_string();
             // Tanda baca lepas dan catatan seperti "[Musik]" bukan ucapan.
             if !text.chars().any(char::is_alphanumeric) || text.starts_with(['[', '(']) {
                 return None;
             }
-            previous = at.clamp(previous, to.max(previous));
-            Some(Word { text, start: previous, end: previous })
+            let first = first.clamp(previous, to.max(previous));
+            previous = last.clamp(first, to.max(first));
+            Some(TimedWord { text, first, last: previous })
         })
         .collect()
 }
@@ -147,6 +164,8 @@ fn join_tokens(tokens: &[(Vec<u8>, f32)], from: f32, to: f32) -> Vec<Word> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::audio_io::{write_audio_file, BitDepth, OutputFormat};
+    use crate::tidy::timeline;
 
     #[test]
     fn tokens_become_words_in_time_order() {
@@ -156,11 +175,12 @@ mod tests {
             0.0,
             5.0,
         );
-        let got: Vec<(&str, f32)> = words.iter().map(|w| (w.text.as_str(), w.start)).collect();
-        assert_eq!(got, [("Menyeduh", 1.0), ("kopi.", 1.8), ("enak", 1.8)]);
+        let got: Vec<(&str, f32, f32)> = words.iter().map(|w| (w.text.as_str(), w.first, w.last)).collect();
+        assert_eq!(got, [("Menyeduh", 1.0, 1.3), ("kopi.", 1.8, 1.8), ("enak", 1.8, 1.8)]);
     }
 
     /// Rekaman sungguhan: `RAPIKAN_WAV=/path/rekaman.m4a cargo test --release --lib real_recording -- --ignored --nocapture`
+    /// `RAPIKAN_OUT=/path/hasil.wav` menyimpan suara setelah dipotong.
     #[test]
     #[ignore]
     fn real_recording() {
@@ -170,13 +190,21 @@ mod tests {
         let mono = super::super::to_mono16k(&decoded);
         let activity = Activity::new(&mono);
         let began = std::time::Instant::now();
-        let words = transcribe(&mono, &activity, "id", &AtomicBool::new(false), |_| {}).unwrap();
+        let timed = timed_words(&mono, &activity, "id", &AtomicBool::new(false), |_| {}).unwrap();
+        let words = activity.place_words(&timed);
         println!("durasi {:.1}s, transkrip {:.1}s", activity.duration(), began.elapsed().as_secs_f32());
-        for w in &words {
-            println!("{:7.2} {:7.2}  {}", w.start, w.end, w.text);
+        for (w, t) in words.iter().zip(&timed) {
+            println!("{:7.2} {:7.2}  {}  (dtw {:.2} {:.2})", w.start, w.end, w.text, t.first, t.last);
         }
-        for c in super::super::detect::detect(&activity, &words, &Default::default()) {
+        let cuts = super::super::detect::detect(&activity, &words, &Default::default());
+        for c in &cuts {
             println!("{c:?}");
+        }
+        if let Ok(out) = std::env::var("RAPIKAN_OUT") {
+            let on: Vec<(f32, f32)> = cuts.iter().filter(|c| c.on).map(|c| (c.start, c.end)).collect();
+            let keep = timeline::keep_ranges(&on, decoded.duration_secs());
+            let rendered = timeline::render(&decoded.channels, decoded.sample_rate, &keep);
+            write_audio_file(out.as_ref(), &rendered, decoded.sample_rate, OutputFormat::Wav, BitDepth::Int16).unwrap();
         }
         assert!(!words.is_empty());
     }
