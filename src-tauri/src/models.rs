@@ -1,5 +1,6 @@
 use anyhow::{anyhow, Context, Result};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -53,6 +54,15 @@ impl EngineMode {
         }
     }
 
+    /// SHA-256 (hex) dari berkas model resmi. Unduhan yang tidak cocok ditolak, sehingga model
+    /// yang diganti di sumbernya (atau dirusak di jalan) tidak pernah dimuat ke onnxruntime.
+    pub fn expected_sha256(self) -> &'static str {
+        match self {
+            Self::Fast => "0b399f8a58dc4d70d8cd97541f5c39869406145193b957d00a03b66070944928",
+            Self::Studio => "2f98c2b3d16cd30f9367181a4328a813a5455121267138836f25218467957b54",
+        }
+    }
+
     pub fn approx_size_bytes(self) -> u64 {
         match self {
             Self::Fast => 10_602_000,
@@ -90,10 +100,15 @@ pub fn candidate_model_paths(mode: EngineMode) -> Vec<PathBuf> {
     let fname = mode.filename();
     let mut candidates = Vec::new();
 
-    if let Ok(cwd) = std::env::current_dir() {
-        candidates.push(cwd.join("models").join(fname));
-        if let Some(parent) = cwd.parent() {
-            candidates.push(parent.join("models").join(fname));
+    // Folder kerja hanya dipakai saat pengembangan: di build rilis, menjalankan aplikasi dari
+    // folder asing tidak boleh membuat aplikasi memuat model yang ditaruh di sana.
+    #[cfg(debug_assertions)]
+    {
+        if let Ok(cwd) = std::env::current_dir() {
+            candidates.push(cwd.join("models").join(fname));
+            if let Some(parent) = cwd.parent() {
+                candidates.push(parent.join("models").join(fname));
+            }
         }
     }
     if let Ok(exe) = std::env::current_exe() {
@@ -171,6 +186,7 @@ where
     let mut out = File::create(&part_path)
         .with_context(|| format!("Gagal menulis berkas sementara: {}", part_path.display()))?;
 
+    let mut hasher = Sha256::new();
     let mut downloaded = 0u64;
     let mut buf = vec![0u8; 64 * 1024];
     let mut last_emit = 0u64;
@@ -183,6 +199,7 @@ where
             break;
         }
         out.write_all(&buf[..n])?;
+        hasher.update(&buf[..n]);
         downloaded += n as u64;
         if downloaded - last_emit >= 256 * 1024 || downloaded >= total_bytes {
             on_progress(downloaded, total_bytes.max(downloaded));
@@ -197,6 +214,22 @@ where
         return Err(anyhow!(
             "Ukuran unduhan model tidak lengkap ({downloaded} byte)"
         ));
+    }
+
+    let expected = mode.expected_sha256();
+    if !expected.is_empty() {
+        let actual: String = hasher
+            .finalize()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        if !actual.eq_ignore_ascii_case(expected) {
+            let _ = fs::remove_file(&part_path);
+            return Err(anyhow!(
+                "Model {} yang diunduh tidak cocok dengan versi resmi (SHA-256 berbeda)",
+                mode.display_name()
+            ));
+        }
     }
 
     fs::rename(&part_path, &dest_path)?;

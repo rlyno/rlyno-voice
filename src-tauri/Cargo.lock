@@ -3272,6 +3272,7 @@ dependencies = [
  "rustfft",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "symphonia",
  "tauri",
  "tauri-build",
