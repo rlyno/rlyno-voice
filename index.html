@@ -6,6 +6,7 @@
     <!-- MANDATORY: Declare support for both light and dark themes before first paint -->
     <meta name="color-scheme" content="light dark" />
     <title>RLYNO-Voice — Penjernih Suara Otomatis</title>
+    <link rel="stylesheet" href="/src/tokens.css" />
     <link rel="stylesheet" href="/src/styles.css" />
     <script>
       // Terapkan ukuran teks tersimpan sebelum render pertama, supaya tidak "melompat".
@@ -21,19 +22,163 @@
     <!-- Area seret jendela di macOS (title bar menyatu dengan isi aplikasi) -->
     <div class="titlebar-drag" data-tauri-drag-region aria-hidden="true"></div>
     <div class="app-shell">
-      <!-- Bilah Kiri (Tampilan Awal yang Disukai, Bahasa & Opsi Lebih Simpel) -->
-      <aside class="sidebar" aria-label="Pengaturan suara">
+      <!-- Rel navigasi: satu-satunya permukaan kaca. Pilihan kerja ada di kolom kanan tiap halaman. -->
+      <aside class="sidebar" id="sidebar" aria-label="Navigasi">
         <header class="brand-header">
           <div class="brand-mark" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>
           </div>
           <div class="brand-copy">
             <strong class="brand-title">RLYNO-Voice</strong>
-            <span class="brand-subtitle">Penjernih Suara Otomatis</span>
           </div>
+          <button type="button" class="icon-btn" id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar" aria-label="Ciutkan bilah kiri" title="Ciutkan bilah kiri">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+          </button>
         </header>
 
-        <section class="panel-group" aria-labelledby="mode-heading">
+        <div class="side-nav" id="side-nav" role="tablist" aria-label="Fitur" aria-orientation="vertical">
+          <button type="button" role="tab" class="nav-btn" id="tab-clean" aria-controls="panel-clean" aria-selected="true" aria-label="Jernihkan" title="Jernihkan">
+            <span class="nav-indicator"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2 12 9l4.8 2.1L12 13.2 9.900 18l-2.100-4.800L3 11.100 7.800 9z"/><path d="M19 3v4M21 5h-4M18 17v4M20 19h-4"/></svg></span>
+            <span class="nav-label">Jernihkan</span>
+          </button>
+          <button type="button" role="tab" class="nav-btn" id="tab-voice" aria-controls="panel-voice" aria-selected="false" aria-label="Buat Suara" title="Buat Suara" tabindex="-1" hidden>
+            <span class="nav-indicator"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></span>
+            <span class="nav-label">Buat Suara</span>
+          </button>
+        </div>
+
+        <footer class="sidebar-footer">
+          <button type="button" class="nav-btn" id="open-settings-btn" aria-haspopup="dialog" aria-label="Pengaturan" title="Pengaturan">
+            <span class="nav-indicator"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>
+            <span class="nav-label">Pengaturan</span>
+          </button>
+        </footer>
+      </aside>
+
+      <!-- Area Utama Kanan (Dropzone + Pemutar Gelombang + Daftar Rekaman) -->
+      <main class="workspace" id="panel-clean" data-tab="clean" aria-label="Jernihkan">
+        <header class="page-head">
+          <h1>Jernihkan</h1>
+        <div id="live-status" class="page-status" role="status" aria-live="polite">
+          Siap menjernihkan rekaman suara Anda.
+        </div>
+        </header>
+        <div class="bento">
+        <div class="bento-main">
+        <!-- Pembaruan dalam aplikasi -->
+        <section class="tile update-banner" id="update-banner" role="status" aria-live="polite" hidden>
+          <div class="update-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          </div>
+          <div class="update-text">
+            <strong id="update-title">Versi baru tersedia</strong>
+            <span id="update-detail">Pembaruan siap dipasang.</span>
+            <progress id="update-progress" max="100" hidden aria-label="Kemajuan unduhan pembaruan"></progress>
+          </div>
+          <div class="update-actions">
+            <button type="button" class="ghost-btn small-btn" id="update-later-btn">Nanti</button>
+            <button type="button" class="primary-btn" id="update-now-btn">Perbarui sekarang</button>
+          </div>
+        </section>
+
+        <!-- Kotak Masukkan Rekaman -->
+        <section class="tile dropzone" id="dropzone" aria-label="Masukkan file rekaman">
+          <div class="dropzone-content">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12" />
+                <path d="m7 8 5-5 5 5" />
+                <path d="M20 16v2a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-2" />
+              </svg>
+            </div>
+            <div class="dropzone-text">
+              <h2>Tarik &amp; lepas rekaman suara atau video HP ke sini</h2>
+              <p>Mendukung rekaman MP4, M4A, MP3, WAV, dan FLAC — langsung dijernihkan otomatis.</p>
+            </div>
+            <div class="dropzone-actions">
+              <button type="button" class="primary-btn" id="pick-files-btn">Pilih File…</button>
+              <button type="button" class="ghost-btn" id="demo-signal-btn">Contoh Suara</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Kartu Pemutar & Pengatur Kejernihan -->
+        <section class="tile" id="preview-card" aria-labelledby="preview-title">
+          <div class="preview-header">
+            <div class="preview-file-meta">
+              <h2 id="preview-title" class="preview-heading">Belum ada rekaman dipilih</h2>
+              <p id="preview-submeta" class="preview-submeta">
+                Pilih file rekaman di atas untuk mendengarkan perbedaan sebelum dan sesudah dijernihkan.
+              </p>
+            </div>
+            <div class="telemetry-strip" id="telemetry-strip" hidden>
+              <span class="metric-chip accent" id="metric-mode">Mode: Jernih Cepat</span>
+            </div>
+          </div>
+
+          <div class="waveform-stage">
+            <canvas id="waveform-canvas" width="900" height="140" aria-hidden="true"></canvas>
+              <label for="seek-slider" class="sr-only">Posisi waktu putar</label>
+              <input
+                type="range"
+                id="seek-slider"
+                min="0"
+                max="1000"
+                step="1"
+                value="0"
+                disabled
+              />
+          </div>
+
+          <div class="controls-bar">
+            <div class="transport-group">
+              <button type="button" class="play-btn" id="play-btn" aria-label="Putar" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+              </button>
+              <button
+                type="button"
+                class="secondary-btn compare-btn"
+                id="ab-btn"
+                aria-pressed="false"
+                disabled
+                title="Dengarkan suara asli sebelum dijernihkan"
+              >
+                Suara Asli
+              </button>
+              <span class="time-readout" id="time-readout">0:00 / 0:00</span>
+            </div>
+            <button type="button" class="primary-btn" id="export-current-btn" disabled>Simpan Hasil…</button>
+
+          </div>
+        </section>
+
+        <!-- Daftar Rekaman -->
+        <section class="tile queue-section" aria-labelledby="queue-heading">
+          <div class="queue-header">
+            <div class="queue-title-wrap">
+              <h2 id="queue-heading">Daftar Rekaman</h2>
+              <span class="queue-count" id="queue-count">0 file</span>
+            </div>
+            <div class="queue-actions">
+              <button type="button" class="ghost-btn small-btn" id="cancel-batch-btn" hidden>
+                Batalkan
+              </button>
+              <button type="button" class="ghost-btn small-btn" id="clear-queue-btn" disabled>
+                Bersihkan
+              </button>
+            </div>
+          </div>
+
+          <ul class="queue-list" id="queue-list" aria-label="Daftar rekaman">
+            <li class="queue-empty" id="queue-empty">
+              Belum ada rekaman. Anda bisa memasukkan satu atau banyak file sekaligus.
+            </li>
+          </ul>
+        </section>
+
+        </div>
+        <aside class="bento-side" aria-label="Pilihan">
+        <section class="tile" aria-labelledby="mode-heading">
           <div class="group-header">
             <h2 id="mode-heading">Pilih Mode Suara</h2>
             <button
@@ -53,7 +198,7 @@
               <div class="mode-card-body">
                 <div class="mode-card-top">
                   <span class="mode-title">Jernih Cepat</span>
-                  <span class="pill pill-ready" id="badge-fast">Siap</span>
+                  <span class="mode-state" id="badge-fast" role="img" aria-label="Memeriksa…"></span>
                 </div>
                 <p class="mode-desc">
                   Bersihkan suara berisik sekitar (kipas, angin, jalanan) secara instan.
@@ -66,7 +211,7 @@
               <div class="mode-card-body">
                 <div class="mode-card-top">
                   <span class="mode-title">Jernih Studio</span>
-                  <span class="pill" id="badge-studio">Anti-Gema</span>
+                  <span class="mode-state" id="badge-studio" role="img" aria-label="Memeriksa…"></span>
                 </div>
                 <p class="mode-desc">
                   Hapus suara berisik sekaligus pantulan gema ruangan agar suara lebih bulat.
@@ -76,8 +221,16 @@
           </div>
         </section>
 
-        <section class="panel-group" aria-labelledby="export-heading">
-          <h2 id="export-heading">Pilihan Simpan</h2>
+        <section class="tile tile-tertiary" aria-labelledby="strength-label">
+          <div class="dial-head">
+            <label for="strength-slider" id="strength-label">Tingkat Kejernihan</label>
+            <span class="dial-value" id="strength-output">90%</span>
+          </div>
+          <input type="range" id="strength-slider" min="0" max="100" step="1" value="90" aria-valuetext="90 persen kejernihan" />
+        </section>
+
+        <section class="tile" aria-labelledby="export-heading">
+          <h2 id="export-heading">Simpan hasil</h2>
 
           <div class="field">
             <label for="format-select">Format File Hasil</label>
@@ -88,15 +241,119 @@
             </select>
           </div>
 
-          <label class="check-row">
-            <input type="checkbox" id="auto-export-check" />
+          <label class="switch-row">
             <span>Simpan otomatis saat selesai diproses</span>
+            <input type="checkbox" class="switch" id="auto-export-check" />
           </label>
 
-          <label class="check-row">
-            <input type="checkbox" id="force-mono-check" />
+          <label class="switch-row">
             <span>Ratakan suara kiri &amp; kanan (Mono)</span>
+            <input type="checkbox" class="switch" id="force-mono-check" />
           </label>
+        </section>
+        </aside>
+        </div>
+      </main>
+
+      <!-- Buat Suara: naskah menjadi narasi -->
+      <main class="workspace" id="panel-voice" data-tab="voice" aria-label="Buat Suara" hidden>
+        <header class="page-head">
+          <h1>Buat Suara</h1>
+        <div id="voice-status" class="page-status" role="status" aria-live="polite"></div>
+        </header>
+        <div class="bento">
+        <div class="bento-main">
+        <section class="tile voice-setup" id="voice-setup" aria-labelledby="voice-setup-title" hidden>
+          <div class="voice-setup-row">
+            <div>
+              <h2 id="voice-setup-title">Pasang mesin suara dulu</h2>
+              <p id="voice-setup-detail">
+                Unduhan sekitar 3 GB, cukup sekali. Setelah itu suara dibuat di komputer Anda tanpa internet.
+                Disarankan memori 16 GB.
+              </p>
+            </div>
+            <button type="button" class="primary-btn" id="voice-install-btn">Unduh &amp; pasang</button>
+          </div>
+          <progress id="voice-install-progress" max="100" aria-label="Kemajuan unduhan mesin suara" hidden></progress>
+        </section>
+
+        <section class="tile script-tile" aria-labelledby="script-label">
+          <div class="voice-card-head">
+            <label for="script-input" id="script-label" class="preview-heading">Naskah</label>
+            <span class="queue-count"><span id="script-voice"></span><span id="script-count"></span></span>
+          </div>
+          <textarea
+            id="script-input"
+            rows="7"
+            placeholder="Tulis atau tempel naskah di sini. Setiap paragraf menjadi satu bagian yang bisa diulang sendiri."
+          ></textarea>
+          <div class="controls-bar">
+            <div class="voice-generate">
+              <span class="voice-hint" id="generate-hint"></span>
+              <button type="button" class="ghost-btn" id="voice-cancel-btn" hidden>Batalkan</button>
+              <button type="button" class="primary-btn" id="generate-btn">Buat Suara</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="tile queue-section" aria-labelledby="parts-heading">
+          <div class="queue-header">
+            <div class="queue-title-wrap">
+              <h2 id="parts-heading">Hasil</h2>
+              <span class="queue-count" id="parts-count"></span>
+            </div>
+          </div>
+          <div class="wave-host" id="narration-player"></div>
+          <ul class="queue-list" id="parts-list" aria-label="Bagian naskah"></ul>
+        </section>
+
+        </div>
+        <aside class="bento-side" aria-label="Pilihan">
+        <section class="tile voices-tile" aria-labelledby="voices-heading">
+          <h2 id="voices-heading">Pilih Suara</h2>
+          <ul class="voice-list" id="voice-list" aria-labelledby="voices-heading"></ul>
+          <div class="voice-create">
+            <button type="button" class="secondary-btn small-btn" id="new-prompt-voice-btn">+ Dari prompt</button>
+            <button type="button" class="secondary-btn small-btn" id="new-sample-voice-btn">+ Dari sampel</button>
+          </div>
+        </section>
+
+        <section class="tile tile-tertiary" aria-labelledby="tempo-label">
+          <div class="dial-head">
+            <label for="tempo-slider" id="tempo-label">Tempo Bicara</label>
+            <span class="dial-value" id="tempo-output">1,00×</span>
+          </div>
+          <input type="range" id="tempo-slider" min="0.75" max="1.4" step="0.05" value="1" />
+        </section>
+
+        <section class="tile" aria-labelledby="voice-export-heading">
+          <h2 id="voice-export-heading">Simpan hasil</h2>
+          <div class="save-row">
+            <label for="voice-format-select" class="visually-hidden">Format File Hasil</label>
+            <select id="voice-format-select">
+              <option value="wav" selected>WAV</option>
+              <option value="mp4">M4A</option>
+            </select>
+            <button type="button" class="primary-btn" id="voice-save-btn" disabled>Simpan…</button>
+          </div>
+        </section>
+        </aside>
+        </div>
+      </main>
+    </div>
+
+    <!-- Pengaturan: hal yang jarang diubah -->
+    <dialog id="settings-dialog" class="voice-dialog settings-dialog" aria-labelledby="settings-title">
+      <div class="dialog-header">
+        <h1 id="settings-title">Pengaturan</h1>
+        <form method="dialog"><button value="close" class="ghost-btn small-btn">Tutup</button></form>
+      </div>
+        <section class="panel-group" aria-labelledby="lang-heading">
+          <h2 id="lang-heading">Bahasa</h2>
+          <div class="theme-choice lang-choice" role="radiogroup" aria-labelledby="lang-heading" translate="no">
+            <label class="theme-option"><input type="radio" name="ui-lang" value="id" checked /><span lang="id">Indonesia</span></label>
+            <label class="theme-option"><input type="radio" name="ui-lang" value="en" /><span lang="en">English</span></label>
+          </div>
         </section>
 
         <section class="panel-group" aria-labelledby="display-heading">
@@ -142,162 +399,158 @@
           <p class="text-size-hint" id="text-size-hint">Pintasan keyboard: Ctrl +  dan  Ctrl −</p>
         </section>
 
-        <footer class="sidebar-footer">
+        <section class="panel-group" aria-labelledby="engines-heading">
+          <div class="group-header">
+            <h2 id="engines-heading">Mesin suara</h2>
+          </div>
           <p class="dsp-caption">
-            100% bekerja offline di perangkat Anda — privasi rekaman aman tanpa kuota internet.
+            Suara diproses di komputer Anda. Internet hanya dipakai untuk mengunduh mesin dan memeriksa pembaruan.
           </p>
-          <div class="version-row">
+        </section>
+        <div class="version-row">
             <span id="app-version">RLYNO-Voice</span>
             <button type="button" class="link-btn" id="check-update-btn">Periksa pembaruan</button>
           </div>
-        </footer>
-      </aside>
+    </dialog>
 
-      <!-- Area Utama Kanan (Dropzone + Pemutar Gelombang + Daftar Rekaman) -->
-      <main class="workspace">
-        <!-- Pembaruan dalam aplikasi -->
-        <section class="update-banner" id="update-banner" role="status" aria-live="polite" hidden>
-          <div class="update-icon" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-          </div>
-          <div class="update-text">
-            <strong id="update-title">Versi baru tersedia</strong>
-            <span id="update-detail">Pembaruan siap dipasang.</span>
-            <progress id="update-progress" max="100" hidden aria-label="Kemajuan unduhan pembaruan"></progress>
-          </div>
-          <div class="update-actions">
-            <button type="button" class="ghost-btn small-btn" id="update-later-btn">Nanti</button>
-            <button type="button" class="primary-btn" id="update-now-btn">Perbarui sekarang</button>
-          </div>
-        </section>
-
-        <!-- Kotak Masukkan Rekaman -->
-        <section class="dropzone" id="dropzone" aria-label="Masukkan file rekaman">
-          <div class="dropzone-content">
-            <div class="dropzone-icon" aria-hidden="true">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3v12" />
-                <path d="m7 8 5-5 5 5" />
-                <path d="M20 16v2a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-2" />
-              </svg>
-            </div>
-            <div class="dropzone-text">
-              <h1>Tarik &amp; lepas rekaman suara atau video HP ke sini</h1>
-              <p>Mendukung rekaman MP4, M4A, MP3, WAV, dan FLAC — langsung dijernihkan otomatis.</p>
-            </div>
-            <div class="dropzone-actions">
-              <button type="button" class="primary-btn" id="pick-files-btn">Pilih File…</button>
-              <button type="button" class="ghost-btn" id="demo-signal-btn">Contoh Suara</button>
-            </div>
-          </div>
-        </section>
-
-        <!-- Kartu Pemutar & Pengatur Kejernihan -->
-        <section class="preview-card" id="preview-card" aria-labelledby="preview-title">
-          <div class="preview-header">
-            <div class="preview-file-meta">
-              <h2 id="preview-title" class="preview-heading">Belum ada rekaman dipilih</h2>
-              <p id="preview-submeta" class="preview-submeta">
-                Pilih file rekaman di atas untuk mendengarkan perbedaan sebelum dan sesudah dijernihkan.
-              </p>
-            </div>
-            <div class="telemetry-strip" id="telemetry-strip" hidden>
-              <span class="metric-chip accent" id="metric-mode">Mode: Jernih Cepat</span>
-            </div>
-          </div>
-
-          <div class="waveform-stage">
-            <canvas id="waveform-canvas" width="900" height="140" aria-hidden="true"></canvas>
-            <div class="seek-row">
-              <label for="seek-slider" class="sr-only">Posisi waktu putar</label>
-              <input
-                type="range"
-                id="seek-slider"
-                min="0"
-                max="1000"
-                step="1"
-                value="0"
-                disabled
-              />
-            </div>
-          </div>
-
-          <div class="controls-bar">
-            <div class="transport-group">
-              <button type="button" class="primary-btn" id="play-btn" disabled>
-                Putar
-              </button>
-              <button
-                type="button"
-                class="ghost-btn compare-btn"
-                id="ab-btn"
-                aria-pressed="false"
-                disabled
-                title="Dengarkan suara asli sebelum dijernihkan"
-              >
-                Suara Asli
-              </button>
-              <span class="time-readout" id="time-readout">0:00 / 0:00</span>
-            </div>
-
-            <div class="strength-group">
-              <div class="strength-label-row">
-                <label for="strength-slider">Tingkat Kejernihan</label>
-                <span class="strength-value" id="strength-output">90%</span>
-              </div>
-              <input
-                type="range"
-                id="strength-slider"
-                min="0"
-                max="100"
-                step="1"
-                value="90"
-                aria-valuetext="90 persen kejernihan"
-              />
-            </div>
-
-            <div class="export-trigger-group">
-              <button type="button" class="primary-btn" id="export-current-btn" disabled>
-                Simpan Hasil…
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <!-- Daftar Rekaman -->
-        <section class="queue-section" aria-labelledby="queue-heading">
-          <div class="queue-header">
-            <div class="queue-title-wrap">
-              <h2 id="queue-heading">Daftar Rekaman</h2>
-              <span class="queue-count" id="queue-count">0 file</span>
-            </div>
-            <div class="queue-actions">
-              <button type="button" class="ghost-btn small-btn" id="cancel-batch-btn" hidden>
-                Batalkan
-              </button>
-              <button type="button" class="ghost-btn small-btn" id="clear-queue-btn" disabled>
-                Bersihkan
-              </button>
-            </div>
-          </div>
-
-          <ul class="queue-list" id="queue-list" aria-label="Daftar rekaman">
-            <li class="queue-empty" id="queue-empty">
-              Belum ada rekaman. Anda bisa memasukkan satu atau banyak file sekaligus.
-            </li>
-          </ul>
-        </section>
-
-        <div id="live-status" class="status-bar" role="status" aria-live="polite">
-          Siap menjernihkan rekaman suara Anda.
+    <!-- Suara baru dari prompt -->
+    <dialog id="prompt-voice-dialog" class="voice-dialog" aria-labelledby="prompt-voice-title">
+      <div class="dialog-header">
+        <h1 id="prompt-voice-title">Suara baru dari prompt</h1>
+        <form method="dialog"><button value="close" class="ghost-btn small-btn">Tutup</button></form>
+      </div>
+      <section class="preset-bar" aria-labelledby="preset-label">
+        <h2 id="preset-label" class="sub-label">Preset saya</h2>
+        <ul class="chip-row" id="preset-list"></ul>
+      </section>
+      <div class="chip-pair">
+      <fieldset class="chip-group">
+        <legend>Suara</legend>
+        <div class="chip-row">
+          <label class="chip"><input type="radio" name="vp-gender" value="wanita" checked autofocus /><span>Perempuan</span></label>
+          <label class="chip"><input type="radio" name="vp-gender" value="pria" /><span>Laki-laki</span></label>
         </div>
-      </main>
-    </div>
+      </fieldset>
+      <fieldset class="chip-group">
+        <legend>Usia</legend>
+        <div class="chip-row">
+          <label class="chip"><input type="radio" name="vp-age" value="muda" checked /><span>Muda</span></label>
+          <label class="chip"><input type="radio" name="vp-age" value="dewasa" /><span>Dewasa</span></label>
+          <label class="chip"><input type="radio" name="vp-age" value="paruh baya" /><span>Matang</span></label>
+        </div>
+      </fieldset>
+      </div>
+      <fieldset class="chip-group">
+        <legend>Gaya bicara</legend>
+        <div class="chip-row">
+          <label class="chip"><input type="radio" name="vp-style" value="gaya ngobrol santai seperti dengan teman" checked /><span>Ngobrol santai</span></label>
+          <label class="chip"><input type="radio" name="vp-style" value="gaya presenter energik dan ramah" /><span>Presenter energik</span></label>
+          <label class="chip"><input type="radio" name="vp-style" value="gaya bercerita yang tenang" /><span>Bercerita tenang</span></label>
+          <label class="chip"><input type="radio" name="vp-style" value="gaya menjelaskan yang tegas dan informatif" /><span>Tegas &amp; informatif</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="chip-group">
+        <legend>Karakter (boleh lebih dari satu)</legend>
+        <div class="chip-row">
+          <label class="chip"><input type="checkbox" name="vp-trait" value="hangat" checked /><span>Hangat</span></label>
+          <label class="chip"><input type="checkbox" name="vp-trait" value="ceria" /><span>Ceria</span></label>
+          <label class="chip"><input type="checkbox" name="vp-trait" value="lembut" /><span>Lembut</span></label>
+          <label class="chip"><input type="checkbox" name="vp-trait" value="jernih" /><span>Jernih</span></label>
+          <label class="chip"><input type="checkbox" name="vp-trait" value="dalam" /><span>Dalam</span></label>
+          <label class="chip"><input type="checkbox" name="vp-trait" value="sedikit serak" /><span>Serak</span></label>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="voice-description">Tambahan (opsional)</label>
+        <input type="text" id="voice-description" maxlength="250" autocomplete="off" aria-describedby="prompt-preview" placeholder="mis. bicara agak cepat, logat Jawa halus" />
+        <p class="field-help">Prompt: <span id="prompt-preview"></span></p>
+      </div>
+      <fieldset class="voice-lang">
+        <legend>Bahasa</legend>
+        <label class="check-row"><input type="radio" name="voice-lang" value="id" checked /> Indonesia</label>
+        <label class="check-row"><input type="radio" name="voice-lang" value="en" /> Inggris</label>
+      </fieldset>
+      <div class="voice-dialog-actions">
+        <button type="button" class="primary-btn" id="design-btn">Buat contoh</button>
+        <button type="button" class="ghost-btn" id="preset-save-btn">Simpan sebagai preset</button>
+        <span class="voice-hint" id="design-hint" role="status"></span>
+      </div>
+      <form class="preset-form" id="preset-form" hidden>
+        <label for="preset-name">Nama preset</label>
+        <input type="text" id="preset-name" maxlength="30" autocomplete="off" />
+        <button type="submit" class="secondary-btn">Simpan preset</button>
+      </form>
+      <div class="voice-draft" id="prompt-draft" hidden>
+        <div class="wave-host" id="prompt-player"></div>
+        <div class="field">
+          <label for="prompt-test-text">Coba dengan teks lain</label>
+          <textarea id="prompt-test-text" rows="2" maxlength="300"></textarea>
+        </div>
+        <div class="voice-dialog-actions">
+          <button type="button" class="secondary-btn" id="prompt-test-btn">Coba teks ini</button>
+          <span class="voice-hint" id="prompt-test-hint" role="status"></span>
+        </div>
+        <div class="field">
+          <label for="prompt-voice-name">Nama suara</label>
+          <input type="text" id="prompt-voice-name" maxlength="40" autocomplete="off" />
+        </div>
+        <button type="button" class="primary-btn" id="prompt-save-btn">Simpan suara</button>
+      </div>
+      <p class="voice-error" id="prompt-error" role="alert" hidden></p>
+    </dialog>
+
+    <!-- Suara baru dari sampel -->
+    <dialog id="sample-voice-dialog" class="voice-dialog" aria-labelledby="sample-voice-title">
+      <div class="dialog-header">
+        <h1 id="sample-voice-title">Suara baru dari sampel</h1>
+        <form method="dialog"><button value="close" class="ghost-btn small-btn">Tutup</button></form>
+      </div>
+      <p class="dialog-lead">
+        Pakai rekaman satu orang bicara, idealnya 10–20 detik. Hanya 30 detik pertama yang dipakai.
+      </p>
+      <label class="switch-row">
+        <span>Jernihkan rekaman dulu</span>
+        <input type="checkbox" class="switch" id="sample-clean-check" checked />
+      </label>
+      <div class="voice-dialog-actions">
+        <button type="button" class="primary-btn" id="pick-sample-btn">Pilih rekaman…</button>
+        <span class="voice-hint" id="sample-hint" role="status">Atau tarik file ke jendela ini.</span>
+      </div>
+      <div class="voice-draft" id="sample-draft" hidden>
+        <div class="wave-host" id="sample-player"></div>
+        <span class="voice-hint" id="sample-duration"></span>
+        <div class="field">
+          <label for="sample-transcript">Ucapan di rekaman (opsional)</label>
+          <textarea id="sample-transcript" rows="3" maxlength="1000" aria-describedby="sample-transcript-help"></textarea>
+          <p class="field-help" id="sample-transcript-help">
+            Tulis persis seperti yang diucapkan supaya logatnya lebih mirip. Kosongkan kalau ragu.
+          </p>
+        </div>
+        <label class="check-row voice-consent">
+          <input type="checkbox" id="sample-consent" />
+          <span>Ini suara saya, atau pemiliknya sudah mengizinkan saya memakainya.</span>
+        </label>
+        <div class="field">
+          <label for="sample-test-text">Coba dengan teks lain</label>
+          <textarea id="sample-test-text" rows="2" maxlength="300"></textarea>
+        </div>
+        <div class="voice-dialog-actions">
+          <button type="button" class="secondary-btn" id="sample-test-btn">Coba teks ini</button>
+          <span class="voice-hint" id="sample-test-hint" role="status"></span>
+        </div>
+        <div class="field">
+          <label for="sample-voice-name">Nama suara</label>
+          <input type="text" id="sample-voice-name" maxlength="40" autocomplete="off" />
+        </div>
+        <button type="button" class="primary-btn" id="sample-save-btn">Simpan suara</button>
+      </div>
+      <p class="voice-error" id="sample-error" role="alert" hidden></p>
+    </dialog>
 
     <!-- Dialog Unduhan Mesin Suara -->
     <dialog id="models-dialog" aria-labelledby="models-dialog-title" closedby="any">
       <div class="dialog-header">
-        <h1 id="models-dialog-title">Mesin Penjernih Suara (Offline)</h1>
+        <h1 id="models-dialog-title">Mesin Suara (Offline)</h1>
         <form method="dialog">
           <button value="close" class="ghost-btn small-btn" autofocus>Tutup</button>
         </form>

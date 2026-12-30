@@ -7,6 +7,11 @@ import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { DualWetDryPlayer } from "./audioPlayer";
+import { resolveColor } from "./color";
+import { hint, initLang, label, onLangChange, say, t } from "./i18n";
+import { showPlaying } from "./playButton";
+import { initShell, isSettingsOpen } from "./shell";
+import { handleVoiceDrop, initVoiceTab, isVoiceBusy, isVoiceTabActive, voiceEngineRow } from "./voiceTab";
 
 type EngineMode = "fast" | "studio";
 type OutputFormat = "wav" | "flac" | "mp4";
@@ -194,7 +199,7 @@ function getSelectedMode(): EngineMode {
 }
 
 function announcePolite(message: string): void {
-  liveStatus.textContent = message;
+  say(liveStatus, message);
 }
 
 function createFilenameElement(fullName: string): HTMLSpanElement {
@@ -217,16 +222,6 @@ function createFilenameElement(fullName: string): HTMLSpanElement {
 /* ==========================================================================
    Waveform Canvas Renderer (with live system dark-mode listener)
    ========================================================================== */
-/** Resolve a CSS color token to a canvas-safe rgb() string (canvas can't parse light-dark()). */
-const colorProbe = document.createElement("span");
-colorProbe.style.display = "none";
-document.body.appendChild(colorProbe);
-function resolveColor(token: string, fallback: string): string {
-  colorProbe.style.color = fallback;
-  colorProbe.style.color = `var(${token}, ${fallback})`;
-  return getComputedStyle(colorProbe).color || fallback;
-}
-
 function drawWaveform(): void {
   const dpr = window.devicePixelRatio || 1;
   const rect = waveformCanvas.getBoundingClientRect();
@@ -241,9 +236,9 @@ function drawWaveform(): void {
   if (!ctx) return;
   ctx.clearRect(0, 0, w, h);
 
-  const brandColor = resolveColor("--brand", "#0b6e66");
-  const dryColor = resolveColor("--control-track", "#8d9bb0");
-  const borderColor = resolveColor("--border-strong", "#94a3b8");
+  const brandColor = resolveColor("--md-primary", "#006a60");
+  const dryColor = resolveColor("--md-outline", "#6f7977");
+  const borderColor = resolveColor("--md-outline", "#6f7977");
 
   const midY = h / 2;
 
@@ -288,7 +283,7 @@ function drawWaveform(): void {
   if (dur > 0) {
     const progress = Math.min(1, Math.max(0, player.getCurrentTime() / dur));
     const px = progress * w;
-    ctx.fillStyle = resolveColor("--text-primary", "#ffffff");
+    ctx.fillStyle = resolveColor("--md-on-surface", "#dde4e1");
     ctx.fillRect(px - 1 * dpr, 0, 2 * dpr, h);
   }
 }
@@ -309,7 +304,7 @@ function updatePlaybackLoop(): void {
 
 player.onEnded = () => {
   cancelAnimationFrame(animFrameId);
-  playBtn.textContent = "Putar";
+  showPlaying(playBtn, false, "");
   seekSlider.value = "0";
   syncSliderProps(seekSlider);
   timeReadout.textContent = `0:00 / ${formatTime(player.getDuration())}`;
@@ -322,17 +317,37 @@ window.addEventListener("resize", () => drawWaveform());
 /* ==========================================================================
    Model Management UI
    ========================================================================== */
+const CHECK_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.300 2.700 2.700L16 9.500"/></svg>';
+const DOWNLOAD_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-4.500-4.500L12 15l4.500-4.500M5 20h14"/></svg>';
+
+/** Penanda di kartu mode: centang bila siap dipakai, ikon unduh dan ukurannya bila belum. */
+function showModelState(node: HTMLElement, model: ModelStatusInfo): void {
+  const text = model.installed ? "Siap dipakai" : `Belum terpasang, unduhan ${formatBytes(model.sizeBytes)}`;
+  node.innerHTML = model.installed ? CHECK_ICON : DOWNLOAD_ICON;
+  if (!model.installed) node.append(formatBytes(model.sizeBytes));
+  node.classList.toggle("ready", model.installed);
+  label(node, text);
+  hint(node, text);
+}
+
+/** Tanda "Terpasang" di dialog Unduhan. */
+function installedNote(): HTMLElement {
+  const note = document.createElement("span");
+  note.className = "installed-note";
+  note.innerHTML = CHECK_ICON;
+  const text = document.createElement("span");
+  say(text, "Terpasang");
+  note.append(text);
+  return note;
+}
+
 function updateModelBadges(): void {
   const fast = modelsCache.find((m) => m.mode === "fast");
   const studio = modelsCache.find((m) => m.mode === "studio");
-  if (fast) {
-    badgeFast.textContent = fast.installed ? "Siap" : formatBytes(fast.sizeBytes);
-    badgeFast.classList.toggle("pill-ready", fast.installed);
-  }
-  if (studio) {
-    badgeStudio.textContent = studio.installed ? "Siap" : formatBytes(studio.sizeBytes);
-    badgeStudio.classList.toggle("pill-ready", studio.installed);
-  }
+  if (fast) showModelState(badgeFast, fast);
+  if (studio) showModelState(badgeStudio, studio);
   renderModelDialogRows();
 }
 
@@ -345,32 +360,31 @@ function renderModelDialogRows(): void {
     const info = document.createElement("div");
     info.className = "model-row-info";
     const title = document.createElement("strong");
-    title.textContent = `${modeSimpleName(m.mode)} (${formatBytes(m.sizeBytes)})`;
+    say(title, `${modeSimpleName(m.mode)} (${formatBytes(m.sizeBytes)})`);
     const desc = document.createElement("p");
-    desc.textContent = m.description;
+    say(desc, m.description);
     info.append(title, desc);
 
-    const actionBtn = document.createElement("button");
-    actionBtn.type = "button";
     if (m.installed) {
-      actionBtn.className = "ghost-btn small-btn";
-      actionBtn.disabled = true;
-      actionBtn.textContent = "Sudah Siap";
+      row.append(info, installedNote());
     } else {
+      const actionBtn = document.createElement("button");
+      actionBtn.type = "button";
       actionBtn.className = "primary-btn small-btn";
-      actionBtn.textContent = "Pasang";
+      say(actionBtn, "Pasang");
       actionBtn.addEventListener("click", () => void triggerModelDownload(m.mode));
+      row.append(info, actionBtn);
     }
-
-    row.append(info, actionBtn);
     modelManagerList.appendChild(row);
   }
+  const voiceRow = voiceEngineRow();
+  if (voiceRow) modelManagerList.appendChild(voiceRow);
 }
 
 async function triggerModelDownload(mode: EngineMode): Promise<void> {
   if (!isTauriRuntime) return;
   downloadBox.hidden = false;
-  downloadLabel.textContent = `Menyiapkan ${modeSimpleName(mode)}…`;
+  say(downloadLabel, `Menyiapkan ${modeSimpleName(mode)}…`);
   downloadPct.textContent = "0%";
   downloadProgress.removeAttribute("value");
 
@@ -390,7 +404,7 @@ async function triggerModelDownload(mode: EngineMode): Promise<void> {
    Batch Queue & Processing
    ========================================================================== */
 function renderQueue(): void {
-  queueCount.textContent = `${jobs.length} file`;
+  say(queueCount, `${jobs.length} file`);
   clearQueueBtn.disabled = !jobs.some((j) => j.status === "done" || j.status === "error");
   cancelBatchBtn.hidden = !isBatchRunning;
 
@@ -398,7 +412,7 @@ function renderQueue(): void {
   if (jobs.length === 0) {
     const empty = document.createElement("li");
     empty.className = "queue-empty";
-    empty.textContent = "Belum ada rekaman. Anda bisa memasukkan satu atau banyak file sekaligus.";
+    say(empty, "Belum ada rekaman. Anda bisa memasukkan satu atau banyak file sekaligus.");
     queueList.appendChild(empty);
     return;
   }
@@ -417,11 +431,11 @@ function renderQueue(): void {
     if (job.status === "done" && job.summary) {
       const savedNote = job.exportedPath ? " • Sudah disimpan" : "";
       const dur = formatTime(safeNum(job.summary.durationSecs));
-      sub.textContent = `${modeSimpleName(job.activeMode)} • Durasi ${dur}${savedNote}`;
+      say(sub, `${modeSimpleName(job.activeMode)} • Durasi ${dur}${savedNote}`);
     } else if (job.status === "error") {
-      sub.textContent = job.error || "Gagal memproses rekaman";
+      say(sub, job.error || "Gagal memproses rekaman");
     } else {
-      sub.textContent = "Sedang disiapkan…";
+      say(sub, "Sedang disiapkan…");
     }
     mainCol.appendChild(sub);
 
@@ -439,11 +453,11 @@ function renderQueue(): void {
     progCol.className = "queue-progress-col";
     const stageLbl = document.createElement("span");
     stageLbl.className = "queue-stage-label";
-    stageLbl.textContent = job.stage;
+    say(stageLbl, job.stage);
 
     const prog = document.createElement("progress");
     prog.max = 100;
-    prog.setAttribute("aria-label", `Kemajuan ${job.fileName}`);
+    label(prog, `Kemajuan ${job.fileName}`);
     if (job.percent === null) {
       prog.removeAttribute("value");
     } else {
@@ -458,13 +472,13 @@ function renderQueue(): void {
       const previewBtn = document.createElement("button");
       previewBtn.type = "button";
       previewBtn.className = "ghost-btn small-btn";
-      previewBtn.textContent = "Putar";
+      say(previewBtn, "Putar");
       previewBtn.addEventListener("click", () => void selectJobForPreview(job.id));
 
       const saveBtn = document.createElement("button");
       saveBtn.type = "button";
       saveBtn.className = "secondary-btn small-btn";
-      saveBtn.textContent = "Simpan…";
+      say(saveBtn, "Simpan…");
       saveBtn.addEventListener("click", () => void exportJobAs(job.id));
 
       actions.append(previewBtn, saveBtn);
@@ -473,8 +487,8 @@ function renderQueue(): void {
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "ghost-btn small-btn";
-    delBtn.textContent = "×";
-    delBtn.setAttribute("aria-label", `Hapus ${job.fileName}`);
+    say(delBtn, "×");
+    label(delBtn, `Hapus ${job.fileName}`);
     delBtn.disabled = job.status === "processing";
     delBtn.addEventListener("click", () => removeJob(job.id));
     actions.appendChild(delBtn);
@@ -606,11 +620,13 @@ async function selectJobForPreview(jobId: string, modeOverride?: EngineMode): Pr
     });
   }
 
+  // Nama file milik pengguna tidak ikut diterjemahkan.
+  delete previewTitle.dataset.t;
   previewTitle.textContent = s.fileName;
-  previewSubmeta.textContent = `Durasi ${formatTime(safeNum(s.durationSecs))} • Geser Tingkat Kejernihan atau klik Suara Asli untuk membandingkan.`;
+  say(previewSubmeta, `Durasi ${formatTime(safeNum(s.durationSecs))} • Geser Tingkat Kejernihan atau klik Suara Asli untuk membandingkan.`);
 
   telemetryStrip.hidden = false;
-  metricMode.textContent = `Mode: ${modeSimpleName(mode)}`;
+  say(metricMode, `Mode: ${modeSimpleName(mode)}`);
 
   activeWaveformDry = s.waveformDry;
   activeWaveformClean = s.waveformClean;
@@ -637,7 +653,7 @@ async function selectJobForPreview(jobId: string, modeOverride?: EngineMode): Pr
     }
     if (playing) {
       await player.play();
-      playBtn.textContent = "Jeda";
+      showPlaying(playBtn, true, "");
       animFrameId = requestAnimationFrame(updatePlaybackLoop);
     }
   }
@@ -657,7 +673,7 @@ async function switchActiveJobToMode(newMode: EngineMode): Promise<void> {
   if (resumeAfterSwitch.playing) {
     player.pause();
     cancelAnimationFrame(animFrameId);
-    playBtn.textContent = "Putar";
+    showPlaying(playBtn, false, "");
   }
 
   if (job.summaries[newMode]) {
@@ -676,7 +692,7 @@ async function switchActiveJobToMode(newMode: EngineMode): Promise<void> {
 
 function enablePlayerControls(duration: number): void {
   playBtn.disabled = false;
-  playBtn.textContent = "Putar";
+  showPlaying(playBtn, false, "");
   abBtn.disabled = false;
   seekSlider.disabled = false;
   seekSlider.value = "0";
@@ -733,9 +749,8 @@ function removeJob(jobId: string): void {
     player.stop();
     activeWaveformDry = [];
     activeWaveformClean = [];
-    previewTitle.textContent = "Belum ada rekaman dipilih";
-    previewSubmeta.textContent =
-      "Pilih file rekaman di atas untuk mendengarkan perbedaan sebelum dan sesudah dijernihkan.";
+    say(previewTitle, "Belum ada rekaman dipilih");
+    say(previewSubmeta, "Pilih file rekaman di atas untuk mendengarkan perbedaan sebelum dan sesudah dijernihkan.");
     telemetryStrip.hidden = true;
     playBtn.disabled = true;
     abBtn.disabled = true;
@@ -763,7 +778,7 @@ strengthSlider.addEventListener("input", () => {
   syncSliderProps(strengthSlider);
   const pct = Number(strengthSlider.value);
   strengthOutput.textContent = `${pct}%`;
-  strengthSlider.setAttribute("aria-valuetext", `${pct} persen kejernihan`);
+  strengthSlider.setAttribute("aria-valuetext", t(`${pct} persen kejernihan`));
   player.setStrength(pct / 100);
   drawWaveform();
 });
@@ -796,10 +811,10 @@ playBtn.addEventListener("click", () => {
   if (player.isPlaying()) {
     player.pause();
     cancelAnimationFrame(animFrameId);
-    playBtn.textContent = "Putar";
+    showPlaying(playBtn, false, "");
   } else {
     void player.play().then(() => {
-      playBtn.textContent = "Jeda";
+      showPlaying(playBtn, true, "");
       animFrameId = requestAnimationFrame(updatePlaybackLoop);
     });
   }
@@ -808,7 +823,7 @@ playBtn.addEventListener("click", () => {
 abBtn.addEventListener("click", () => {
   const nextBypass = abBtn.getAttribute("aria-pressed") !== "true";
   abBtn.setAttribute("aria-pressed", String(nextBypass));
-  abBtn.textContent = nextBypass ? "Sedang: Asli" : "Suara Asli";
+  say(abBtn, nextBypass ? "Sedang: Asli" : "Suara Asli");
   player.setBypassOriginal(nextBypass);
   drawWaveform();
 });
@@ -828,7 +843,7 @@ pickFilesBtn.addEventListener("click", async () => {
     multiple: true,
     filters: [
       {
-        name: "Rekaman Suara & Video HP",
+        name: t("Rekaman Suara & Video HP"),
         extensions: [
           "mp4",
           "m4a",
@@ -876,11 +891,10 @@ demoSignalBtn.addEventListener("click", async () => {
   player.setStrength(Number(strengthSlider.value) / 100);
   activeWaveformDry = demo.peaksDry;
   activeWaveformClean = demo.peaksClean;
-  previewTitle.textContent = "Contoh Rekaman Suara Bising";
-  previewSubmeta.textContent =
-    "Tekan Putar dan geser Tingkat Kejernihan untuk merasakan perbedaannya.";
+  say(previewTitle, "Contoh Rekaman Suara Bising");
+  say(previewSubmeta, "Tekan Putar dan geser Tingkat Kejernihan untuk merasakan perbedaannya.");
   telemetryStrip.hidden = false;
-  metricMode.textContent = `Mode: ${modeSimpleName(getSelectedMode())}`;
+  say(metricMode, `Mode: ${modeSimpleName(getSelectedMode())}`);
   enablePlayerControls(demo.duration);
   exportCurrentBtn.disabled = true;
   drawWaveform();
@@ -910,6 +924,7 @@ clearQueueBtn.addEventListener("click", () => {
 });
 
 window.addEventListener("keydown", (ev) => {
+  if (isVoiceTabActive() || isSettingsOpen()) return;
   const tag = (ev.target as HTMLElement | null)?.tagName;
   if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || modelsDialog.open) return;
   if (ev.code === "Space" && !playBtn.disabled) {
@@ -986,6 +1001,10 @@ async function bootstrap(): Promise<void> {
   });
 
   await getCurrentWebview().onDragDropEvent((event) => {
+    if (isVoiceTabActive()) {
+      if (event.payload.type === "drop") handleVoiceDrop(event.payload.paths);
+      return;
+    }
     if (event.payload.type === "enter" || event.payload.type === "over") {
       dropzone.classList.add("drag-active");
     } else if (event.payload.type === "leave") {
@@ -1047,9 +1066,9 @@ window.addEventListener("keydown", (ev) => {
 
 const textSizeHint = document.getElementById("text-size-hint");
 if (textSizeHint) {
-  textSizeHint.textContent = isMacPlatform
+  say(textSizeHint, isMacPlatform
     ? "Pintasan keyboard: ⌘ +  dan  ⌘ −"
-    : "Pintasan keyboard: Ctrl +  dan  Ctrl −";
+    : "Pintasan keyboard: Ctrl +  dan  Ctrl −");
 }
 for (const input of textSizeInputs) input.checked = parseFloat(input.value) === currentTextScale();
 
@@ -1085,10 +1104,10 @@ function formatMb(bytes: number): string {
 
 function showUpdateBanner(update: Update): void {
   pendingUpdate = update;
-  updateTitle.textContent = `Versi baru tersedia: ${update.version}`;
-  updateDetail.textContent = "Klik Perbarui sekarang untuk mengunduh. Anda akan ditanya dulu sebelum aplikasi dimulai ulang.";
+  say(updateTitle, `Versi baru tersedia: ${update.version}`);
+  say(updateDetail, "Klik Perbarui sekarang untuk mengunduh. Anda akan ditanya dulu sebelum aplikasi dimulai ulang.");
   updateProgress.hidden = true;
-  updateNowBtn.textContent = "Perbarui sekarang";
+  say(updateNowBtn, "Perbarui sekarang");
   updateNowBtn.disabled = false;
   updateLaterBtn.hidden = false;
   updateBanner.hidden = false;
@@ -1098,21 +1117,21 @@ async function checkForUpdate(manual: boolean): Promise<void> {
   if (!isTauriRuntime || installingUpdate || updateDownloaded) return;
   if (manual) {
     checkUpdateBtn.disabled = true;
-    checkUpdateBtn.textContent = "Memeriksa…";
+    say(checkUpdateBtn, "Memeriksa…");
   }
   try {
     const update = await check();
     if (update) {
       showUpdateBanner(update);
     } else if (manual) {
-      checkUpdateBtn.textContent = "Sudah versi terbaru";
-      setTimeout(() => (checkUpdateBtn.textContent = "Periksa pembaruan"), 3000);
+      say(checkUpdateBtn, "Sudah versi terbaru");
+      setTimeout(() => say(checkUpdateBtn, "Periksa pembaruan"), 3000);
     }
   } catch (err) {
     console.warn("[RLYNO-Voice] Cek pembaruan gagal:", err);
     if (manual) {
-      checkUpdateBtn.textContent = "Gagal memeriksa — coba lagi";
-      setTimeout(() => (checkUpdateBtn.textContent = "Periksa pembaruan"), 4000);
+      say(checkUpdateBtn, "Gagal memeriksa — coba lagi");
+      setTimeout(() => say(checkUpdateBtn, "Periksa pembaruan"), 4000);
     }
   } finally {
     if (manual) checkUpdateBtn.disabled = false;
@@ -1127,7 +1146,7 @@ async function downloadPendingUpdate(): Promise<void> {
   installingUpdate = true;
   updateNowBtn.disabled = true;
   updateLaterBtn.hidden = true;
-  updateTitle.textContent = `Mengunduh versi ${pendingUpdate.version}…`;
+  say(updateTitle, `Mengunduh versi ${pendingUpdate.version}…`);
   updateProgress.hidden = false;
   updateProgress.removeAttribute("value");
   let total = 0;
@@ -1136,12 +1155,12 @@ async function downloadPendingUpdate(): Promise<void> {
     await pendingUpdate.download((event) => {
       if (event.event === "Started") {
         total = event.data.contentLength ?? 0;
-        updateDetail.textContent = total ? `0 / ${formatMb(total)}` : "Mengunduh…";
+        say(updateDetail, total ? `0 / ${formatMb(total)}` : "Mengunduh…");
       } else if (event.event === "Progress") {
         received += event.data.chunkLength;
         if (total) {
           updateProgress.value = Math.min(100, (received / total) * 100);
-          updateDetail.textContent = `${formatMb(received)} / ${formatMb(total)}`;
+          say(updateDetail, `${formatMb(received)} / ${formatMb(total)}`);
         }
       }
     });
@@ -1152,8 +1171,8 @@ async function downloadPendingUpdate(): Promise<void> {
   } catch (err) {
     console.error("[RLYNO-Voice] Unduh pembaruan gagal:", err);
     installingUpdate = false;
-    updateTitle.textContent = "Pembaruan gagal diunduh";
-    updateDetail.textContent = "Periksa koneksi internet lalu coba lagi.";
+    say(updateTitle, "Pembaruan gagal diunduh");
+    say(updateDetail, "Periksa koneksi internet lalu coba lagi.");
     updateProgress.hidden = true;
     updateNowBtn.disabled = false;
     updateLaterBtn.hidden = false;
@@ -1163,45 +1182,45 @@ async function downloadPendingUpdate(): Promise<void> {
 /** Banner setelah unduhan selesai: pembaruan menunggu aplikasi dimulai ulang. */
 function showRestartPrompt(): void {
   if (!pendingUpdate) return;
-  updateTitle.textContent = `Versi ${pendingUpdate.version} siap dipasang`;
-  updateDetail.textContent = "Mulai ulang aplikasi untuk menyelesaikan pembaruan.";
+  say(updateTitle, `Versi ${pendingUpdate.version} siap dipasang`);
+  say(updateDetail, "Mulai ulang aplikasi untuk menyelesaikan pembaruan.");
   updateProgress.hidden = true;
-  updateNowBtn.textContent = "Mulai ulang sekarang";
+  say(updateNowBtn, "Mulai ulang sekarang");
   updateNowBtn.disabled = false;
   updateLaterBtn.hidden = false;
   updateBanner.hidden = false;
-  checkUpdateBtn.textContent = "Mulai ulang untuk memperbarui";
+  say(checkUpdateBtn, "Mulai ulang untuk memperbarui");
 }
 
 /** Langkah 2: minta konfirmasi, lalu pasang dan buka ulang. */
 async function confirmRestartForUpdate(): Promise<void> {
   if (!pendingUpdate || !updateDownloaded || installingUpdate) return;
-  if (isBatchRunning) {
-    await ask("Rekaman masih diproses. Tunggu sampai selesai, lalu mulai ulang untuk memperbarui.", {
+  if (isBatchRunning || isVoiceBusy()) {
+    await ask(t("Rekaman masih diproses. Tunggu sampai selesai, lalu mulai ulang untuk memperbarui."), {
       title: "RLYNO-Voice",
       kind: "info",
-      okLabel: "Oke",
+      okLabel: t("Oke"),
     });
     return;
   }
   const yes = await ask(
-    `Versi ${pendingUpdate.version} sudah diunduh.\n\nRLYNO-Voice akan ditutup sebentar lalu terbuka lagi. Rekaman yang belum disimpan akan hilang.`,
-    { title: "Mulai ulang untuk memperbarui?", kind: "info", okLabel: "Mulai ulang", cancelLabel: "Nanti" },
+    t(`Versi ${pendingUpdate.version} sudah diunduh.\n\nRLYNO-Voice akan ditutup sebentar lalu terbuka lagi. Rekaman yang belum disimpan akan hilang.`),
+    { title: t("Mulai ulang untuk memperbarui?"), kind: "info", okLabel: t("Mulai ulang"), cancelLabel: t("Nanti") },
   );
   if (!yes) return; // banner tetap ada; pengguna bisa memulai ulang kapan saja
   installingUpdate = true;
   updateNowBtn.disabled = true;
   updateLaterBtn.hidden = true;
-  updateTitle.textContent = "Memasang pembaruan…";
-  updateDetail.textContent = "Aplikasi akan terbuka kembali sebentar lagi.";
+  say(updateTitle, "Memasang pembaruan…");
+  say(updateDetail, "Aplikasi akan terbuka kembali sebentar lagi.");
   try {
     await pendingUpdate.install();
     await relaunch();
   } catch (err) {
     console.error("[RLYNO-Voice] Pemasangan pembaruan gagal:", err);
     installingUpdate = false;
-    updateTitle.textContent = "Pembaruan gagal dipasang";
-    updateDetail.textContent = "Coba lagi, atau unduh versi terbaru dari situs RLYNO-Voice.";
+    say(updateTitle, "Pembaruan gagal dipasang");
+    say(updateDetail, "Coba lagi, atau unduh versi terbaru dari situs RLYNO-Voice.");
     updateNowBtn.disabled = false;
     updateLaterBtn.hidden = false;
   }
@@ -1265,6 +1284,22 @@ for (const input of themeInputs) {
 {
   const saved = document.documentElement.dataset.theme;
   applyTheme(saved === "light" || saved === "dark" ? saved : "system", false);
+}
+
+initLang();
+onLangChange(() => {
+  updateModelBadges();
+  renderQueue();
+});
+initShell();
+if (isTauriRuntime) {
+  void initVoiceTab({
+    onOpen: () => {
+      if (player.isPlaying()) playBtn.click();
+    },
+    onEngineChange: renderModelDialogRows,
+    closeModelsDialog: () => modelsDialog.close(),
+  });
 }
 
 void bootstrap();

@@ -465,7 +465,7 @@ fn encode_mp4_aac_file(path: &Path, channels: &[Vec<f32>], sample_rate: u32) -> 
     let _ = std::fs::remove_file(&tmp_wav);
     if !encoded_ok {
         return Err(anyhow!(
-            "Gagal menyimpan sebagai MP4/M4A di komputer ini. Pilih format WAV atau FLAC di \"Pilihan Simpan\", lalu simpan lagi."
+            "Gagal menyimpan sebagai MP4/M4A di komputer ini. Pilih format WAV atau FLAC di Pengaturan, lalu simpan lagi."
         ));
     }
     Ok(())

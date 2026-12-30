@@ -1,0 +1,118 @@
+/* Peran warna, bentuk, dan huruf Material 3 (m3.material.io), dari warna merek teal RLYNO.
+   Pasangan "on-X" di atas "X" sudah diperiksa kontrasnya (teks minimal 4,5:1). Pakai berpasangan. */
+:root {
+  --md-primary: #006a60;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #9ef2e4;
+  --md-on-primary-container: #005048;
+  --md-secondary: #4a635f;
+  --md-secondary-container: #cce8e2;
+  --md-on-secondary-container: #334b47;
+  --md-tertiary: #456179;
+  --md-tertiary-container: #cce5ff;
+  --md-on-tertiary-container: #2d4961;
+  --md-error: #ba1a1a;
+  --md-error-container: #ffdad6;
+  --md-on-error-container: #93000a;
+  --md-on-surface: #161d1c;
+  --md-on-surface-variant: #3f4947;
+  --md-outline: #6f7977;
+  --md-outline-variant: #bec9c6;
+  --md-surface: #e9efed;
+  --md-tile: #fbfffd;
+  --md-tile-high: #eff5f2;
+  --md-tile-highest: #e3eae7;
+  --md-inverse-surface: #2b3230;
+  --glass: rgb(255 255 255 / 0.68);
+  --glass-edge: rgb(255 255 255 / 0.8);
+  --backdrop-1: #b4ddd5;
+  --backdrop-2: #c9d9ea;
+  color-scheme: light dark;
+
+  --shape-xs: 4px;
+  --shape-s: 8px;
+  --shape-m: 12px;
+  --shape-l: 16px;
+  --shape-l-inc: 20px;
+  --shape-xl: 28px;
+  --shape-full: 999px;
+
+  /* Skala huruf M3 dalam rem: 1rem = 14px dikali pilihan Ukuran Teks. */
+  --type-headline: 600 1.72rem/1.25 var(--font);
+  --type-title-l: 600 1.29rem/1.3 var(--font);
+  --type-title-m: 600 1.08rem/1.35 var(--font);
+  --type-title-s: 600 1rem/1.4 var(--font);
+  --type-body: 400 1rem/1.45 var(--font);
+  --type-body-s: 400 0.86rem/1.4 var(--font);
+  --type-label: 600 0.95rem/1.3 var(--font);
+  --type-label-s: 600 0.82rem/1.3 var(--font);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* Nilai gelap ditulis dua kali (ikut sistem, dan pilihan manual) supaya tetap jalan di WebKit lama
+   yang belum mengenal light-dark(). Ubah keduanya bersamaan. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --md-primary: #82d5c8;
+    --md-on-primary: #003731;
+    --md-primary-container: #005048;
+    --md-on-primary-container: #9ef2e4;
+    --md-secondary: #b1ccc6;
+    --md-secondary-container: #334b47;
+    --md-on-secondary-container: #cce8e2;
+    --md-tertiary: #adcae6;
+    --md-tertiary-container: #2d4961;
+    --md-on-tertiary-container: #cce5ff;
+    --md-error: #ffb4ab;
+    --md-error-container: #93000a;
+    --md-on-error-container: #ffdad6;
+    --md-on-surface: #dde4e1;
+    --md-on-surface-variant: #bec9c6;
+    --md-outline: #899390;
+    --md-outline-variant: #3f4947;
+    --md-surface: #0e1513;
+    --md-tile: #1a211f;
+    --md-tile-high: #252b2a;
+    --md-tile-highest: #2f3634;
+    --glass: rgb(34 44 42 / 0.55);
+    --glass-edge: rgb(255 255 255 / 0.12);
+    --backdrop-1: #0f3b35;
+    --backdrop-2: #16283d;
+  }
+}
+
+:root[data-theme="dark"] {
+  --md-primary: #82d5c8;
+  --md-on-primary: #003731;
+  --md-primary-container: #005048;
+  --md-on-primary-container: #9ef2e4;
+  --md-secondary: #b1ccc6;
+  --md-secondary-container: #334b47;
+  --md-on-secondary-container: #cce8e2;
+  --md-tertiary: #adcae6;
+  --md-tertiary-container: #2d4961;
+  --md-on-tertiary-container: #cce5ff;
+  --md-error: #ffb4ab;
+  --md-error-container: #93000a;
+  --md-on-error-container: #ffdad6;
+  --md-on-surface: #dde4e1;
+  --md-on-surface-variant: #bec9c6;
+  --md-outline: #899390;
+  --md-outline-variant: #3f4947;
+  --md-surface: #0e1513;
+  --md-tile: #1a211f;
+  --md-tile-high: #252b2a;
+  --md-tile-highest: #2f3634;
+  --glass: rgb(34 44 42 / 0.55);
+  --glass-edge: rgb(255 255 255 / 0.12);
+  --backdrop-1: #0f3b35;
+  --backdrop-2: #16283d;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
