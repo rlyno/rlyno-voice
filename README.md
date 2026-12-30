@@ -15,7 +15,7 @@
 </p>
 
 **Semuanya berjalan di komputer Anda.** Tanpa akun, tanpa unggah ke server, tanpa kuota internet.
-RLYNO-Voice hanya menyentuh jaringan satu kali: saat mengunduh mesin AI-nya pertama kali.
+RLYNO-Voice hanya menyentuh jaringan saat mengunduh mesin AI-nya dan memeriksa pembaruan.
 
 <p align="center">
   <img src="gambar/01-utama-gelap.png" alt="Jendela utama RLYNO-Voice dalam mode gelap, menampilkan gelombang suara contoh" width="98%">
@@ -83,15 +83,32 @@ Mac Intel belum didukung, karena ONNX Runtime tidak menyediakan binary siap paka
 Volume asli rekaman dipertahankan: suara diratakan ke level standar sebelum dibersihkan, lalu
 dikembalikan ke kenyaringan semula, jadi hasilnya tidak tiba-tiba lebih pelan atau pecah.
 
+### Buat Suara (Mac Apple Silicon)
+
+Tab **Buat Suara** mengubah naskah menjadi narasi, juga tanpa internet setelah mesinnya terpasang.
+
+| | |
+| --- | --- |
+| **Suara dari prompt** | Pilih perempuan atau laki-laki, usia, gaya, dan karakter, lalu dengarkan contohnya. Pilihan bisa disimpan sebagai preset. Contoh itu menjadi acuan, jadi orangnya tetap sama di seluruh naskah |
+| **Suara dari sampel** | Pakai rekaman 3–30 detik milik Anda, atau milik orang yang sudah mengizinkan |
+| **Coba dulu** | Ketik teks apa saja untuk mendengar suara baru sebelum disimpan |
+| **Timeline & ulangi** | Klik gelombang suara untuk pindah posisi. Setiap paragraf bisa diputar dan dibuat ulang sendiri |
+| **Tempo & simpan** | Atur tempo 0,75–1,4× tanpa membuat ulang, lalu simpan ke WAV atau M4A |
+
+Mesinnya diunduh terpisah (sekitar 3 GB) dan hanya kalau Anda memasangnya. Disarankan memori 16 GB.
+
+Tampilan aplikasi tersedia dalam bahasa Indonesia dan Inggris, di **Pengaturan → Bahasa**.
+
 ## Mesin AI
 
 RLYNO-Voice tidak menyertakan file model di dalam installer. Model diunduh dari sumber aslinya
-lewat dialog **Unduhan** saat pertama kali dipakai, lalu disimpan di komputer Anda.
+saat pertama kali dipakai, atau lewat tombol **Unduhan**, lalu disimpan di komputer Anda.
 
 | Mode | Model | Sumber unduhan |
 | --- | --- | --- |
 | Jernih Cepat | DPDFNet2 48 kHz HR | [k2-fsa/sherpa-onnx — speech-enhancement-models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models) |
 | Jernih Studio | MossFormer2-SE 48K (ONNX) | [ipsilondev/MossFormer2-SE-48K-ONNX](https://huggingface.co/ipsilondev/MossFormer2-SE-48K-ONNX) |
+| Buat Suara | VoxCPM2 (GGUF Q8, Apache-2.0), dijalankan oleh [audio.cpp](https://github.com/0xShug0/audio.cpp) (Apache-2.0) | [audio-cpp/audio.cpp-gguf](https://huggingface.co/audio-cpp/audio.cpp-gguf) dari [openbmb/VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) |
 
 Hak cipta model tetap milik penulis aslinya dan tunduk pada lisensinya masing-masing.
 
