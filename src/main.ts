@@ -11,7 +11,9 @@ import { resolveColor } from "./color";
 import { hint, initLang, label, onLangChange, say, t } from "./i18n";
 import { showPlaying } from "./playButton";
 import { initShell, isSettingsOpen } from "./shell";
-import { handleVoiceDrop, initVoiceTab, isVoiceBusy, isVoiceTabActive, voiceEngineRow } from "./voiceTab";
+import { currentTab, initTabs } from "./tabs";
+import { handleTidyDrop, initTidyTab, isTidyBusy, tidyEngineRow } from "./tidyTab";
+import { handleVoiceDrop, initVoiceTab, isVoiceBusy, voiceEngineRow } from "./voiceTab";
 
 type EngineMode = "fast" | "studio";
 type OutputFormat = "wav" | "flac" | "mp4";
@@ -377,8 +379,7 @@ function renderModelDialogRows(): void {
     }
     modelManagerList.appendChild(row);
   }
-  const voiceRow = voiceEngineRow();
-  if (voiceRow) modelManagerList.appendChild(voiceRow);
+  for (const row of [tidyEngineRow(), voiceEngineRow()]) if (row) modelManagerList.appendChild(row);
 }
 
 async function triggerModelDownload(mode: EngineMode): Promise<void> {
@@ -924,7 +925,7 @@ clearQueueBtn.addEventListener("click", () => {
 });
 
 window.addEventListener("keydown", (ev) => {
-  if (isVoiceTabActive() || isSettingsOpen()) return;
+  if (currentTab() !== "clean" || isSettingsOpen()) return;
   const tag = (ev.target as HTMLElement | null)?.tagName;
   if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || modelsDialog.open) return;
   if (ev.code === "Space" && !playBtn.disabled) {
@@ -1001,8 +1002,8 @@ async function bootstrap(): Promise<void> {
   });
 
   await getCurrentWebview().onDragDropEvent((event) => {
-    if (isVoiceTabActive()) {
-      if (event.payload.type === "drop") handleVoiceDrop(event.payload.paths);
+    if (currentTab() !== "clean") {
+      if (event.payload.type === "drop") (currentTab() === "tidy" ? handleTidyDrop : handleVoiceDrop)(event.payload.paths);
       return;
     }
     if (event.payload.type === "enter" || event.payload.type === "over") {
@@ -1195,7 +1196,7 @@ function showRestartPrompt(): void {
 /** Langkah 2: minta konfirmasi, lalu pasang dan buka ulang. */
 async function confirmRestartForUpdate(): Promise<void> {
   if (!pendingUpdate || !updateDownloaded || installingUpdate) return;
-  if (isBatchRunning || isVoiceBusy()) {
+  if (isBatchRunning || isVoiceBusy() || isTidyBusy()) {
     await ask(t("Rekaman masih diproses. Tunggu sampai selesai, lalu mulai ulang untuk memperbarui."), {
       title: "RLYNO-Voice",
       kind: "info",
@@ -1292,14 +1293,17 @@ onLangChange(() => {
   renderQueue();
 });
 initShell();
+initTabs();
 if (isTauriRuntime) {
-  void initVoiceTab({
+  const hooks = {
     onOpen: () => {
       if (player.isPlaying()) playBtn.click();
     },
     onEngineChange: renderModelDialogRows,
     closeModelsDialog: () => modelsDialog.close(),
-  });
+  };
+  void initVoiceTab(hooks);
+  void initTidyTab(hooks);
 }
 
 void bootstrap();

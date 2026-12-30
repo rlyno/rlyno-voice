@@ -41,6 +41,10 @@
             <span class="nav-indicator"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.2 12 9l4.8 2.1L12 13.2 9.900 18l-2.100-4.800L3 11.100 7.800 9z"/><path d="M19 3v4M21 5h-4M18 17v4M20 19h-4"/></svg></span>
             <span class="nav-label">Jernihkan</span>
           </button>
+          <button type="button" role="tab" class="nav-btn" id="tab-tidy" aria-controls="panel-tidy" aria-selected="false" aria-label="Rapikan" title="Rapikan" tabindex="-1">
+            <span class="nav-indicator"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.600 8.100 20 18M8.600 15.900 20 6"/></svg></span>
+            <span class="nav-label">Rapikan</span>
+          </button>
           <button type="button" role="tab" class="nav-btn" id="tab-voice" aria-controls="panel-voice" aria-selected="false" aria-label="Buat Suara" title="Buat Suara" tabindex="-1" hidden>
             <span class="nav-indicator"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></span>
             <span class="nav-label">Buat Suara</span>
@@ -250,6 +254,109 @@
             <span>Ratakan suara kiri &amp; kanan (Mono)</span>
             <input type="checkbox" class="switch" id="force-mono-check" />
           </label>
+        </section>
+        </aside>
+        </div>
+      </main>
+
+      <!-- Rapikan: potongan pertama dari rekaman mentah -->
+      <main class="workspace" id="panel-tidy" data-tab="tidy" aria-label="Rapikan" hidden>
+        <header class="page-head">
+          <h1>Rapikan</h1>
+        <div id="tidy-status" class="page-status" role="status" aria-live="polite"></div>
+        </header>
+        <div class="bento">
+        <div class="bento-main">
+        <section class="tile voice-setup" id="tidy-setup" aria-labelledby="tidy-setup-title" hidden>
+          <div class="voice-setup-row">
+            <div>
+              <h2 id="tidy-setup-title">Pasang mesin transkrip dulu</h2>
+              <p id="tidy-setup-detail"></p>
+            </div>
+            <button type="button" class="primary-btn" id="tidy-install-btn">Unduh &amp; pasang</button>
+          </div>
+          <progress id="tidy-install-progress" max="100" aria-label="Kemajuan unduhan mesin transkrip" hidden></progress>
+        </section>
+
+        <section class="tile dropzone" id="tidy-drop" aria-labelledby="tidy-drop-title">
+          <div class="dropzone-content">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 8 5-5 5 5"/><path d="M20 16v2a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-2"/></svg>
+            </div>
+            <div class="dropzone-text">
+              <h2 id="tidy-drop-title">Tarik &amp; lepas rekaman mentah ke sini</h2>
+              <p>Jeda, "eee", dan kalimat yang diulang ditandai untuk dipotong. Semuanya bisa dibatalkan.</p>
+            </div>
+            <div class="dropzone-actions">
+              <button type="button" class="primary-btn" id="tidy-pick-btn" disabled>Pilih rekaman…</button>
+              <button type="button" class="ghost-btn" id="tidy-cancel-btn" hidden>Batalkan</button>
+            </div>
+          </div>
+          <progress id="tidy-progress" max="100" aria-label="Kemajuan transkrip" hidden></progress>
+        </section>
+
+        <section class="tile" id="tidy-result" aria-labelledby="tidy-file" hidden>
+          <div class="tidy-head">
+            <h2 id="tidy-file" translate="no"></h2>
+            <span class="queue-count" id="tidy-summary"></span>
+          </div>
+          <div class="wave-host">
+            <button type="button" class="play-btn" id="tidy-play" aria-label="Putar rekaman"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg></button>
+            <div class="wave-track">
+              <canvas id="tidy-wave" aria-hidden="true"></canvas>
+              <input type="range" class="wave-seek" id="tidy-seek" min="0" max="1" step="0.01" value="0" aria-label="Posisi rekaman" />
+            </div>
+            <span class="wave-time" id="tidy-clock"></span>
+          </div>
+          <label class="check-row"><input type="checkbox" id="tidy-skip" checked /> Lompati potongan saat diputar</label>
+          <div class="tidy-review" id="tidy-review">
+            <span class="voice-hint" id="tidy-review-text"></span>
+            <button type="button" class="ghost-btn small-btn" id="tidy-hear" hidden>Dengarkan</button>
+            <button type="button" class="secondary-btn small-btn" id="tidy-toggle" hidden>Kembalikan</button>
+            <button type="button" class="ghost-btn small-btn" id="tidy-cut-selection" disabled>Potong teks terpilih</button>
+            <button type="button" class="secondary-btn small-btn" id="tidy-next">Periksa berikutnya</button>
+          </div>
+          <div class="tidy-transcript" id="tidy-transcript" role="group" aria-label="Transkrip" translate="no"></div>
+        </section>
+        </div>
+
+        <aside class="bento-side" aria-label="Pilihan">
+        <section class="tile" aria-labelledby="tidy-lang-heading">
+          <h2 id="tidy-lang-heading">Bahasa rekaman</h2>
+          <div class="theme-choice lang-choice" role="radiogroup" aria-labelledby="tidy-lang-heading">
+            <label class="theme-option"><input type="radio" name="tidy-lang" value="id" checked /><span>Indonesia</span></label>
+            <label class="theme-option"><input type="radio" name="tidy-lang" value="en" /><span>Inggris</span></label>
+          </div>
+        </section>
+
+        <section class="tile" aria-labelledby="tidy-what-heading">
+          <h2 id="tidy-what-heading">Yang dipotong</h2>
+          <label class="switch-row"><span>Jeda panjang</span><input type="checkbox" class="switch" id="tidy-silence" checked /></label>
+          <label class="switch-row"><span>Kata pengisi (eee, emm)</span><input type="checkbox" class="switch" id="tidy-fillers" checked /></label>
+          <label class="switch-row"><span>Kata dan kalimat yang diulang</span><input type="checkbox" class="switch" id="tidy-repeats" checked /></label>
+        </section>
+
+        <section class="tile tile-tertiary" aria-labelledby="tidy-pause-label">
+          <div class="dial-head">
+            <label for="tidy-pause" id="tidy-pause-label">Potong jeda lebih dari</label>
+            <span class="dial-value" id="tidy-pause-output"></span>
+          </div>
+          <input type="range" id="tidy-pause" min="0.3" max="2" step="0.1" value="0.7" />
+        </section>
+
+        <section class="tile" aria-labelledby="tidy-save-heading">
+          <h2 id="tidy-save-heading">Simpan hasil</h2>
+          <div class="save-row">
+            <label for="tidy-format" class="visually-hidden">Format File Hasil</label>
+            <select id="tidy-format">
+              <option value="wav" selected>WAV</option>
+              <option value="mp4">M4A</option>
+              <option value="flac">FLAC</option>
+              <option value="xml">Premiere / DaVinci</option>
+            </select>
+            <button type="button" class="primary-btn" id="tidy-save" disabled>Simpan…</button>
+          </div>
+          <p class="field-help" id="tidy-format-help" hidden>Berkas XML berisi timeline yang sudah terpotong. Impor ke Premiere Pro atau DaVinci Resolve; video aslinya jangan dipindah.</p>
         </section>
         </aside>
         </div>

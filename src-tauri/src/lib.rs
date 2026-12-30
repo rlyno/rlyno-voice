@@ -2,6 +2,7 @@ pub mod audio_io;
 pub mod dsp;
 pub mod engine;
 pub mod models;
+pub mod tidy;
 pub mod tts;
 #[cfg(target_os = "windows")]
 pub mod win_aac;
@@ -475,6 +476,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .manage(AppState::default())
         .manage(tts::TtsState::default())
+        .manage(tidy::TidyState::default())
         .setup(|app| {
             apply_native_glass(app);
             // Setelah "Mulai ulang" untuk pembaruan, proses baru dibuka dari latar belakang dan
@@ -520,7 +522,16 @@ pub fn run() {
             tts::tts_cancel,
             tts::tts_drop_parts,
             tts::tts_render,
-            tts::tts_export
+            tts::tts_export,
+            tidy::tidy_status,
+            tidy::tidy_install,
+            tidy::tidy_uninstall,
+            tidy::tidy_cancel,
+            tidy::tidy_analyze,
+            tidy::tidy_detect,
+            tidy::tidy_audio,
+            tidy::tidy_export,
+            tidy::tidy_close
         ])
         .build(tauri::generate_context!())
         .expect("Gagal menjalankan aplikasi desktop RLYNO-Voice")

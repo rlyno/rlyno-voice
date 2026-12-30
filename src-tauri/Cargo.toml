@@ -40,9 +40,11 @@ tauri-plugin-dialog = "2"
 tauri-plugin-process = "2.4.0"
 ureq = { version = "2.12", features = ["tls"] }
 window-vibrancy = "0.8"
+whisper-rs = "0.16"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 ort = { version = "2.0.0-rc.15", features = ["coreml"] }
+whisper-rs = { version = "0.16", features = ["metal"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 ort = { version = "2.0.0-rc.15", features = ["directml"] }

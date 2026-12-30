@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { WavePlayer, type Mark } from "./wavePlayer";
 import { formatNumber, getLang, label, onLangChange, say, t } from "./i18n";
+import { currentTab, onTabChange, savedTab, selectTab } from "./tabs";
 import "./voice.css";
 
 interface InstallStatus {
@@ -57,7 +58,6 @@ const TEST_TEXT: Record<string, string> = {
   en: "Honestly, I had no idea it was this easy. Listen to this one until the end.",
 };
 const KEYS = {
-  tab: "rv-tab",
   script: "rv-voice-script",
   tempo: "rv-voice-tempo",
   voice: "rv-voice-id",
@@ -68,8 +68,6 @@ const AUDIO_EXTENSIONS = ["wav", "mp3", "m4a", "mp4", "mov", "aac", "flac", "ogg
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-const sideNav = $("side-nav");
-const tabClean = $<HTMLButtonElement>("tab-clean");
 const tabVoice = $<HTMLButtonElement>("tab-voice");
 const voiceList = $<HTMLUListElement>("voice-list");
 const newPromptBtn = $<HTMLButtonElement>("new-prompt-voice-btn");
@@ -124,7 +122,6 @@ const promptPlayer = new WavePlayer($("prompt-player"), "contoh suara");
 const samplePlayer = new WavePlayer($("sample-player"), "sampel suara");
 
 let hooks: VoiceTabHooks;
-let active = false;
 let engine: InstallStatus | null = null;
 let installing = false;
 let installError = "";
@@ -142,7 +139,6 @@ let sampleDraft: Voice | null = null;
 let designTake = 0;
 let lastDescription = "";
 
-export const isVoiceTabActive = (): boolean => active;
 export const isVoiceBusy = (): boolean => generating || drafting || installing;
 
 /* ---------------- Bantuan kecil ---------------- */
@@ -341,7 +337,7 @@ export function voiceEngineRow(): HTMLElement | null {
     ? button("ghost-btn small-btn", "Hapus", () => void removeEngine(), "Hapus mesin Buat Suara")
     : button("primary-btn small-btn", installing ? "Sedang diunduh" : "Pasang", () => {
         hooks.closeModelsDialog();
-        selectTab(true);
+        selectTab("voice");
         void installEngine();
       });
   action.disabled = installing || generating || drafting;
@@ -910,31 +906,6 @@ function openPromptDialog(): void {
   promptDialog.showModal();
 }
 
-/* ---------------- Pindah tab ---------------- */
-function selectTab(voice: boolean): void {
-  active = voice;
-  store(KEYS.tab, voice ? "voice" : "clean");
-  for (const node of document.querySelectorAll<HTMLElement>("[data-tab]")) {
-    node.hidden = node.dataset.tab !== (voice ? "voice" : "clean");
-  }
-  for (const [tab, on] of [
-    [tabClean, !voice],
-    [tabVoice, voice],
-  ] as const) {
-    tab.setAttribute("aria-selected", String(on));
-    tab.tabIndex = on ? 0 : -1;
-  }
-  // Banner pembaruan ikut ke tab yang sedang terlihat.
-  $(voice ? "panel-voice" : "panel-clean").prepend($("update-banner"));
-  if (voice) hooks.onOpen();
-  else {
-    stopAudio();
-    WavePlayer.pauseAll();
-  }
-  // Gelombang suara digambar menurut ukuran kanvas, yang nol selama tabnya tersembunyi.
-  window.dispatchEvent(new Event("resize"));
-}
-
 function syncTempo(): void {
   tempoSlider.style.setProperty("--attr-min", tempoSlider.min);
   tempoSlider.style.setProperty("--attr-max", tempoSlider.max);
@@ -948,13 +919,12 @@ export async function initVoiceTab(options: VoiceTabHooks): Promise<void> {
   if (!engine.supported) return;
   tabVoice.hidden = false;
 
-  tabClean.addEventListener("click", () => selectTab(false));
-  tabVoice.addEventListener("click", () => selectTab(true));
-  sideNav.addEventListener("keydown", (ev) => {
-    if (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") return;
-    ev.preventDefault();
-    selectTab(!active);
-    (active ? tabVoice : tabClean).focus();
+  onTabChange((tab) => {
+    if (tab === "voice") hooks.onOpen();
+    else {
+      stopAudio();
+      WavePlayer.pauseAll();
+    }
   });
 
   scriptInput.value = stored(KEYS.script);
@@ -994,7 +964,7 @@ export async function initVoiceTab(options: VoiceTabHooks): Promise<void> {
   // Spasi memutar atau menjeda narasi, seperti di editor audio.
   window.addEventListener("keydown", (ev) => {
     const target = ev.target as HTMLElement;
-    if (!active || ev.code !== "Space" || document.querySelector("dialog[open]")) return;
+    if (currentTab() !== "voice" || ev.code !== "Space" || document.querySelector("dialog[open]")) return;
     if (target.matches("input:not([type=range]), textarea, select, button")) return;
     ev.preventDefault();
     narration.toggle();
@@ -1045,5 +1015,5 @@ export async function initVoiceTab(options: VoiceTabHooks): Promise<void> {
   announce("Suara dibuat di komputer Anda. Naskah tidak dikirim ke mana pun.");
   await loadVoices();
   hooks.onEngineChange();
-  if (stored(KEYS.tab) === "voice") selectTab(true);
+  if (savedTab() === "voice") selectTab("voice");
 }

@@ -94,7 +94,7 @@ pub fn status() -> InstallStatus {
 
 fn write_error(e: std::io::Error) -> anyhow::Error {
     if e.kind() == std::io::ErrorKind::StorageFull {
-        anyhow!("Ruang penyimpanan tidak cukup. Mesin suara butuh sekitar 3 GB.")
+        anyhow!("Ruang penyimpanan tidak cukup untuk unduhan ini.")
     } else {
         anyhow!("Gagal menulis berkas unduhan: {e}")
     }

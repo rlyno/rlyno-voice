@@ -83,6 +83,19 @@ Mac Intel belum didukung, karena ONNX Runtime tidak menyediakan binary siap paka
 Volume asli rekaman dipertahankan: suara diratakan ke level standar sebelum dibersihkan, lalu
 dikembalikan ke kenyaringan semula, jadi hasilnya tidak tiba-tiba lebih pelan atau pecah.
 
+### Rapikan
+
+Tab **Rapikan** membuat potongan pertama dari rekaman mentah berbahasa Indonesia atau Inggris.
+
+| | |
+| --- | --- |
+| **Jeda, "eee", dan pengulangan** | Jeda panjang, kata pengisi, kata yang terucap dua kali, dan kalimat yang diulang ditandai untuk dipotong. Pengambilan terakhir yang dipertahankan |
+| **Semua bisa dibatalkan** | Klik potongan di transkrip untuk mengembalikannya, atau blok teks untuk memotong bagian lain. Potongan berwarna biru perlu Anda periksa |
+| **Paham kata ulang** | "jalan-jalan" dan "orang orang" tidak dianggap salah ucap; "anu", "gitu", dan "kayak" hanya disarankan |
+| **Simpan** | WAV, M4A, FLAC, atau timeline XML untuk Premiere Pro dan DaVinci Resolve. Berkas asli tidak pernah diubah |
+
+Mesin transkripnya diunduh terpisah (574 MB) dan hanya kalau Anda memasangnya.
+
 ### Buat Suara (Mac Apple Silicon)
 
 Tab **Buat Suara** mengubah naskah menjadi narasi, juga tanpa internet setelah mesinnya terpasang.
@@ -108,6 +121,7 @@ saat pertama kali dipakai, atau lewat tombol **Unduhan**, lalu disimpan di kompu
 | --- | --- | --- |
 | Jernih Cepat | DPDFNet2 48 kHz HR | [k2-fsa/sherpa-onnx — speech-enhancement-models](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speech-enhancement-models) |
 | Jernih Studio | MossFormer2-SE 48K (ONNX) | [ipsilondev/MossFormer2-SE-48K-ONNX](https://huggingface.co/ipsilondev/MossFormer2-SE-48K-ONNX) |
+| Rapikan | Whisper large-v3-turbo (GGML Q5, MIT), dijalankan oleh [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (MIT) | [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) |
 | Buat Suara | VoxCPM2 (GGUF Q8, Apache-2.0), dijalankan oleh [audio.cpp](https://github.com/0xShug0/audio.cpp) (Apache-2.0) | [audio-cpp/audio.cpp-gguf](https://huggingface.co/audio-cpp/audio.cpp-gguf) dari [openbmb/VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) |
 
 Hak cipta model tetap milik penulis aslinya dan tunduk pada lisensinya masing-masing.
@@ -130,7 +144,8 @@ Hak cipta model tetap milik penulis aslinya dan tunduk pada lisensinya masing-ma
 
 <br>
 
-Prasyarat: **Node.js** `>= 20`, **Rust** `stable` (lewat `rustup`). Tidak perlu `cmake` atau Python —
+Prasyarat: **Node.js** `>= 20`, **Rust** `stable` (lewat `rustup`), **CMake**, dan kompilator C++ dengan
+libclang (Xcode Command Line Tools di macOS; Visual Studio Build Tools dan LLVM di Windows) untuk whisper.cpp.
 ONNX Runtime diunduh otomatis oleh crate `ort`.
 
 ```bash

@@ -198,6 +198,8 @@ export const EN: Record<string, string> = {
   "Suara untuk bagian ini sudah dihapus. Pilih suara lain, lalu tekan Buat Suara.":
     "The voice for this part was deleted. Choose another voice, then press Create Voice.",
   "Menyimpan…": "Saving…",
+  "Tersimpan: {0}": "Saved: {0}",
+  "{0} dari {1}": "{0} of {1}",
   "Gagal menyimpan: {0!}": "Could not save: {0!}",
   "Membatalkan…": "Cancelling…",
   "Timeline tidak bisa dimuat: {0!}": "Could not load the timeline: {0!}",
@@ -324,8 +326,7 @@ export const EN: Record<string, string> = {
   "Rekaman suara tidak ditemukan": "Voice recording not found",
   "Rekaman terlalu pendek. Pakai minimal 3 detik suara, idealnya 10–20 detik.":
     "The recording is too short. Use at least 3 seconds of speech, ideally 10–20 seconds.",
-  "Ruang penyimpanan tidak cukup. Mesin suara butuh sekitar 3 GB.":
-    "Not enough storage space. The voice engine needs about 3 GB.",
+  "Ruang penyimpanan tidak cukup untuk unduhan ini.": "Not enough storage space for this download.",
   "Suara gagal dibuat. Coba lagi. ({0})": "The voice could not be created. Try again. ({0})",
   "Suara tidak dikenal": "Unknown voice",
   "Suara tidak ditemukan": "Voice not found",
@@ -420,4 +421,78 @@ export const EN: Record<string, string> = {
     "The codec in this MP4 file is not supported directly (on Windows, install ffmpeg)",
   "Gagal menyimpan sebagai MP4/M4A di komputer ini. Pilih format WAV atau FLAC di Pengaturan, lalu simpan lagi.":
     "Could not save as MP4/M4A on this computer. Choose WAV or FLAC in Settings, then save again.",
+
+  // Rapikan
+  Rapikan: "Tidy Up",
+  "Pasang mesin transkrip dulu": "Install the transcription engine first",
+  "Mengunduh mesin transkrip…": "Downloading the transcription engine…",
+  "Kemajuan unduhan mesin transkrip": "Transcription engine download progress",
+  "Unduhan {0}, cukup sekali. Setelah itu rekaman ditranskrip di komputer Anda tanpa internet.":
+    "A one-time {0} download. After that, recordings are transcribed on your computer without internet.",
+  "Mesin transkrip siap. Pilih rekaman untuk dirapikan.": "The transcription engine is ready. Choose a recording to tidy up.",
+  "Mesin transkrip akan dihapus dari komputer ini. Anda bisa mengunduhnya lagi kapan saja.":
+    "The transcription engine will be removed from this computer. You can download it again at any time.",
+  "Hapus mesin transkrip?": "Remove the transcription engine?",
+  "Hapus mesin transkrip": "Remove transcription engine",
+  "Rapikan ({0})": "Tidy Up ({0})",
+  "Transkrip untuk memotong jeda, kata pengisi, dan kalimat yang diulang.":
+    "Transcription for cutting pauses, filler words, and retakes.",
+  "Pasang mesin transkrip dulu, lalu pilih rekamannya lagi.":
+    "Install the transcription engine first, then choose the recording again.",
+  "Potongan yang sudah Anda ubah di rekaman ini akan hilang.": "The cuts you changed in this recording will be lost.",
+  "Buka rekaman lain?": "Open another recording?",
+  Buka: "Open",
+  "Selesai. {0} potongan perlu Anda periksa.": "Done. {0} cuts need your review.",
+  "Selesai. Dengarkan hasilnya, lalu simpan.": "Done. Listen to the result, then save it.",
+  "Rapikan rekaman lain": "Tidy up another recording",
+  "Tarik & lepas rekaman mentah ke sini": "Drag & drop a raw recording here",
+  'Jeda, "eee", dan kalimat yang diulang ditandai untuk dipotong. Semuanya bisa dibatalkan.':
+    "Pauses, filler sounds, and retakes are marked for cutting. You can undo every cut.",
+  "{0} menjadi {1}, {2} potongan": "{0} down to {1}, {2} cuts",
+  "Kata pengisi": "Filler word",
+  "Bunyi tanpa kata": "Sound without words",
+  "Kata berulang": "Repeated words",
+  "Kalimat diulang": "Retake",
+  "Potongan Anda": "Your cut",
+  "Jeda, {0}": "Pause, {0}",
+  "Kata pengisi, {0}": "Filler word, {0}",
+  "Bunyi tanpa kata, {0}": "Sound without words, {0}",
+  "Kata berulang, {0}": "Repeated words, {0}",
+  "Kalimat diulang, {0}": "Retake, {0}",
+  "Potongan Anda, {0}": "Your cut, {0}",
+  "Periksa berikutnya ({0})": "Review next ({0})",
+  "Periksa berikutnya": "Review next",
+  "Semua sudah diperiksa": "All reviewed",
+  "Klik potongan untuk memeriksanya. Blok teks untuk memotong bagian lain.":
+    "Click a cut to review it. Select text to cut something else.",
+  Dengarkan: "Listen",
+  Kembalikan: "Restore",
+  Potong: "Cut",
+  "Potong teks terpilih": "Cut selected text",
+  "Lompati potongan saat diputar": "Skip cuts during playback",
+  "Putar rekaman": "Play recording",
+  "Jeda rekaman": "Pause recording",
+  "Posisi rekaman": "Recording position",
+  Transkrip: "Transcript",
+  "Kemajuan transkrip": "Transcription progress",
+  "Bahasa rekaman": "Recording language",
+  "Yang dipotong": "What to cut",
+  "Jeda panjang": "Long pauses",
+  "Kata pengisi (eee, emm)": "Filler words (umm, uh)",
+  "Kata dan kalimat yang diulang": "Repeated words and retakes",
+  "Potong jeda lebih dari": "Cut pauses longer than",
+  "Berkas XML berisi timeline yang sudah terpotong. Impor ke Premiere Pro atau DaVinci Resolve; video aslinya jangan dipindah.":
+    "The XML file holds the finished timeline. Import it into Premiere Pro or DaVinci Resolve, and keep the original video where it is.",
+  "Rekaman diproses di komputer Anda. Berkas asli tidak pernah diubah.":
+    "Recordings are processed on your computer. The original file is never changed.",
+  "Menulis transkrip…": "Writing the transcript…",
+  "Masih ada proses yang berjalan": "Something is still running",
+  "Pilih rekaman dulu": "Choose a recording first",
+  "Tidak ada ucapan yang terdengar di rekaman ini": "No speech was found in this recording",
+  "Pilih nama lain, supaya rekaman asli tidak tertimpa": "Choose another name so the original recording is not overwritten",
+  "Semua bagian terpotong, tidak ada yang bisa disimpan": "Everything is cut, so there is nothing to save",
+  "Mesin transkrip tidak bisa dibuka. Hapus lalu pasang lagi. ({0})":
+    "The transcription engine could not be opened. Remove it, then install it again. ({0})",
+  "Memori tidak cukup untuk transkrip. ({0})": "Not enough memory to transcribe. ({0})",
+  "Transkrip gagal. Coba lagi. ({0})": "Transcription failed. Try again. ({0})",
 };
