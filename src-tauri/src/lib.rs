@@ -2,6 +2,7 @@ pub mod audio_io;
 pub mod dsp;
 pub mod engine;
 pub mod models;
+pub mod tts;
 #[cfg(target_os = "windows")]
 pub mod win_aac;
 
@@ -473,6 +474,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_process::init())
         .manage(AppState::default())
+        .manage(tts::TtsState::default())
         .setup(|app| {
             apply_native_glass(app);
             // Setelah "Mulai ulang" untuk pembaruan, proses baru dibuka dari latar belakang dan
@@ -501,10 +503,34 @@ pub fn run() {
             cancel_processing,
             remove_cached_job,
             get_sample_audio_path,
-            native_glass_supported
+            native_glass_supported,
+            tts::tts_status,
+            tts::tts_install,
+            tts::tts_cancel_install,
+            tts::tts_uninstall,
+            tts::tts_voices,
+            tts::tts_voice_audio,
+            tts::tts_design,
+            tts::tts_prepare_sample,
+            tts::tts_try_voice,
+            tts::tts_save_voice,
+            tts::tts_delete_voice,
+            tts::tts_split,
+            tts::tts_generate,
+            tts::tts_cancel,
+            tts::tts_drop_parts,
+            tts::tts_render,
+            tts::tts_export
         ])
-        .run(tauri::generate_context!())
-        .expect("Gagal menjalankan aplikasi desktop RLYNO-Voice");
+        .build(tauri::generate_context!())
+        .expect("Gagal menjalankan aplikasi desktop RLYNO-Voice")
+        .run(|app, event| {
+            // Proses mesin suara tidak ikut mati sendiri saat aplikasi ditutup.
+            if let tauri::RunEvent::Exit = event {
+                use tauri::Manager;
+                app.state::<tts::TtsState>().0.server.cancel();
+            }
+        });
 }
 
 #[cfg(test)]
